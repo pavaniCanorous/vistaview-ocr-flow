@@ -59,7 +59,7 @@ export const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
  * Use this object to access all API configurations in a structured way
  */
 export const API_CONFIG = {
-  baseUrl: API_BASE_URL,
+  baseUrl: AUTH_API_BASE_URL,
   auth: {
     baseUrl: AUTH_API_BASE_URL,
   },
@@ -99,7 +99,7 @@ export function getApiUrl(
   apiType: 'main' | 'auth' | 'agent' | 'property' | 'products' = 'main'
 ): string {
   const baseUrl = {
-    main: API_BASE_URL,
+    main: AUTH_API_BASE_URL,
     auth: AUTH_API_BASE_URL,
     agent: AGENT_API_BASE_URL,
     property: PROPERTY_API_BASE_URL,
@@ -111,6 +111,11 @@ export function getApiUrl(
   
   // Remove trailing slash from baseUrl if present
   const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  
+  // Add /api/v1 prefix for auth API type (and main which now uses auth)
+  if (apiType === 'main' || apiType === 'auth') {
+    return `${normalizedBaseUrl}/api/v1${normalizedEndpoint}`;
+  }
   
   return `${normalizedBaseUrl}${normalizedEndpoint}`;
 }

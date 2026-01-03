@@ -15,7 +15,7 @@ const shouldBypassCryptoForUrl = (url?: string) => {
 };
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: `${AUTH_API_BASE_URL}/api/v1`,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -268,7 +268,7 @@ interface LocationInfoResponse {
 
 export const getLocationInfo = async (params: { country?: string; latitude?: number; longitude?: number }): Promise<LocationInfoResponse> => {
   const auth = getAuthorizationHeader();
-  const response = await fetch(`${API_BASE_URL}/common/location-info/`, {
+  const response = await fetch(`${AUTH_API_BASE_URL}/api/v1/common/location-info/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
