@@ -44,6 +44,57 @@ propertyApi.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
+// Products API instance - uses PRODUCTS_API_BASE_URL for product-related endpoints
+const productsApi = axios.create({
+  baseURL: `${PRODUCTS_API_BASE_URL}/api/v1`,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Apply same interceptors to productsApi
+productsApi.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const url = config.url || '';
+  const bypassCrypto = shouldBypassCryptoForUrl(url);
+  if (config.data && ENCRYPTION_ENABLED && !bypassCrypto) {
+    config.data = { data: encryptData(config.data) };
+  }
+  // Attach access token if available
+  const token = CryptoStorage.get("authentication")?.access_token || localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  if (token && config.headers) {
+    config.headers['Authorization'] = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Apply response interceptor to productsApi for decryption
+productsApi.interceptors.response.use(
+  (response: AxiosResponse) => {
+    // Decrypt response.data.data if present and encryption is enabled
+    const url = response.config?.url || '';
+    const bypassCrypto = shouldBypassCryptoForUrl(url);
+    if (ENCRYPTION_ENABLED && !bypassCrypto && response.data && (response.data as any).data) {
+      try {
+        response.data = decryptData((response.data as any).data);
+      } catch (e) {
+        // fallback to raw data if decryption fails
+      }
+    }
+    // Show success toast if message present
+    if (response.data && (response.data as any).message) {
+      showApiToast((response.data as any).message, 3000);
+    }
+    return response;
+  },
+  async (error: AxiosError) => {
+    // Show error toast if message present
+    if (error.response && error.response.data && (error.response.data as any).message) {
+      showApiToast((error.response.data as any).message, 4000);
+    }
+    return Promise.reject(error);
+  }
+);
+
 // Helper to show toast globally
 function showApiToast(message: string, duration = 3000) {
   // Try React context first
@@ -230,6 +281,38 @@ export async function toggleSaveProperty(userId: string, propertyId: string, isS
  */
 export async function fetchOrders(page = 1, pageSize = 20) {
   const response = await api.get(`/buyer/orders/?page=${page}&page_size=${pageSize}`);
+  return response.data;
+}
+
+/**
+ * Fetch cart for the buyer.
+ * @returns {Promise<any>} - API response data with cart items
+ */
+export async function fetchCart() {
+  const response = await productsApi.get('/buyer/cart/');
+  return response.data;
+}
+
+/**
+ * Remove item from cart.
+ * @param {string} itemId - The cart item ID to remove
+ * @returns {Promise<any>} - API response data
+ */
+export async function removeCartItem(itemId: string) {
+  const response = await productsApi.delete(`/buyer/cart/items/${itemId}/remove/`);
+  return response.data;
+}
+
+/**
+ * Update cart item quantity.
+ * @param {string} itemId - The cart item ID to update
+ * @param {number} quantity - The new quantity
+ * @returns {Promise<any>} - API response data
+ */
+export async function updateCartItemQuantity(itemId: string, quantity: number) {
+  const response = await productsApi.put(`/buyer/cart/items/${itemId}/`, {
+    quantity: quantity
+  });
   return response.data;
 }
 
@@ -988,7 +1071,7 @@ export const validateFile = (
 };
 
 // Export propertyApi for buyer/properties endpoints
-export { propertyApi };
+export { propertyApi, productsApi };
 
 export default api; 
 

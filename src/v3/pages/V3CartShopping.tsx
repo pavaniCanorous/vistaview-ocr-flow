@@ -1,135 +1,166 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Minus, X, Check, Tag, Info, Shield, ShieldCheck } from 'phosphor-react';
 import { useTranslation } from 'react-i18next';
 import V3CartProgress from '../components/V3CartProgress';
-// Product images
-import maven1 from '../../assets/images/The Maven Chair_1.PNG';
-import maven2 from '../../assets/images/The Maven Chair_2.PNG';
-import sofa1 from '../../assets/images/The Serpentine Modular Sofa_1.PNG';
-import sofa2 from '../../assets/images/The Serpentine Modular Sofa_2.PNG';
-import apex1 from '../../assets/images/The Apex Geometric Panel.PNG';
-import apex2 from '../../assets/images/The Apex Geometric Panel_2.PNG';
+import { fetchCart, removeCartItem, updateCartItemQuantity } from '../../utils/api';
 
-// Cart items sourced from provided SKUs and images
-const cartItems = [
-  {
-    id: 1,
-    productId: 'CH_MAVEN_GRY_1',
-    name: 'The Maven Accent Chair 1',
-    description: '',
-    price: 399.00,
-    mrp: 449.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 25 },
-    image: maven1
-  },
-  {
-    id: 2,
-    productId: 'CH_MAVEN_GRY_2',
-    name: 'The Maven Accent Chair 2',
-    description: '',
-    price: 399.00,
-    mrp: 449.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 25 },
-    image: maven2
-  },
-  {
-    id: 3,
-    productId: 'SOFA_SERP_BLU_1',
-    name: 'The Serpentine Modular Sofa (5pc) 1',
-    description: '',
-    price: 4199.00,
-    mrp: 4599.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 100 },
-    image: sofa1
-  },
-  {
-    id: 4,
-    productId: 'SOFA_SERP_BLU_2',
-    name: 'The Serpentine Modular Sofa (5pc) 2',
-    description: '',
-    price: 4199.00,
-    mrp: 4599.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 100 },
-    image: sofa2
-  },
-  {
-    id: 5,
-    productId: 'DECO_APEX_GOLD_1',
-    name: 'The Apex Geometric Panel 1',
-    description: '',
-    price: 549.00,
-    mrp: 599.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 35 },
-    image: apex1
-  },
-  {
-    id: 6,
-    productId: 'DECO_APEX_GOLD_2',
-    name: 'The Apex Geometric Panel 2',
-    description: '',
-    price: 549.00,
-    mrp: 599.00,
-    vendor: 'VistaView',
-    warranty: '1 yr warranty',
-    extendedWarranty: { years: 2, price: 35 },
-    image: apex2
-  }
-];
+// Placeholder image as data URI (gray box with image icon)
+const PLACEHOLDER_IMAGE = "data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100' height='100' fill='%23f3f4f6'/%3E%3Cpath d='M30 35h40v30H30z' fill='none' stroke='%239ca3af' stroke-width='2'/%3E%3Ccircle cx='40' cy='45' r='3' fill='%239ca3af'/%3E%3Cpath d='M30 55l10-8 10 8 10-8 10 8' stroke='%239ca3af' stroke-width='2' fill='none'/%3E%3C/svg%3E";
+
+interface CartItem {
+  id: string;
+  productId: string;
+  name: string;
+  description: string;
+  price: number;
+  mrp: number;
+  vendor: string;
+  warranty: string;
+  extendedWarranty: { years: number; price: number };
+  image: string;
+  quantity: number;
+  priceAtTime: number;
+  totalPrice: number;
+}
 
 export default function V3CartShopping() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [quantities, setQuantities] = useState<{ [key: number]: number }>(
-    cartItems.reduce((acc, item) => ({ ...acc, [item.id]: 1 }), {})
-  );
-  const [extendedWarranties, setExtendedWarranties] = useState<{ [key: number]: boolean }>({});
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [quantities, setQuantities] = useState<{ [key: string]: number }>({});
+  const [extendedWarranties, setExtendedWarranties] = useState<{ [key: string]: boolean }>({});
   const [couponCode, setCouponCode] = useState('');
   const [isPriceLocked, setIsPriceLocked] = useState(false);
   const [warrantyModalOpen, setWarrantyModalOpen] = useState(false);
-  const [selectedWarranty, setSelectedWarranty] = useState<{ [key: number]: { years: number; price: number } }>({});
+  const [selectedWarranty, setSelectedWarranty] = useState<{ [key: string]: { years: number; price: number } }>({});
   const [modalQuantity, setModalQuantity] = useState(1);
   const [selectedWarrantyPlan, setSelectedWarrantyPlan] = useState<number | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<CartItem | null>(null);
 
-  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * (quantities[item.id] || 1)), 0);
+  // Helper function to map API response to CartItem format
+  const mapCartItems = (items: any[]): CartItem[] => {
+    return items.map((item: any) => ({
+      id: item.id,
+      productId: item.product?.id || item.id,
+      name: item.product?.name || 'Product',
+      description: item.product?.description || '',
+      price: parseFloat(item.product?.current_price || item.product?.sale_price || item.product?.price || '0'),
+      mrp: parseFloat(item.product?.price || item.product?.current_price || '0'),
+      vendor: 'VistaView', // Default vendor, can be updated if API provides it
+      warranty: '1 yr warranty', // Default warranty, can be updated if API provides it
+      extendedWarranty: { years: 2, price: 25 }, // Default, can be updated if API provides it
+      image: item.product?.primary_image?.image_url || item.product?.glb_file_url || '',
+      quantity: item.quantity || 1,
+      priceAtTime: parseFloat(item.price_at_time || '0'),
+      totalPrice: parseFloat(item.total_price || '0'),
+    }));
+  };
+
+  // Helper function to refresh cart data
+  const refreshCart = async () => {
+    try {
+      const response = await fetchCart();
+      if (response.status && response.data) {
+        const items = response.data.items || [];
+        const mappedItems = mapCartItems(items);
+        setCartItems(mappedItems);
+        // Update quantities from API data
+        const updatedQuantities: { [key: string]: number } = {};
+        mappedItems.forEach(item => {
+          updatedQuantities[item.id] = item.quantity;
+        });
+        setQuantities(updatedQuantities);
+      }
+    } catch (error) {
+      console.error('Error refreshing cart:', error);
+    }
+  };
+
+  // Fetch cart data on component mount
+  useEffect(() => {
+    const loadCart = async () => {
+      try {
+        setLoading(true);
+        const response = await fetchCart();
+        if (response.status && response.data) {
+          const items = response.data.items || [];
+          const mappedItems = mapCartItems(items);
+          setCartItems(mappedItems);
+          // Initialize quantities from API data
+          const initialQuantities: { [key: string]: number } = {};
+          mappedItems.forEach(item => {
+            initialQuantities[item.id] = item.quantity;
+          });
+          setQuantities(initialQuantities);
+        }
+      } catch (error) {
+        console.error('Error loading cart:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadCart();
+  }, []);
+
+  const subtotal = cartItems.reduce((sum, item) => {
+    const quantity = quantities[item.id] || item.quantity || 1;
+    return sum + (item.price * quantity);
+  }, 0);
   const warrantyTotal = Object.values(selectedWarranty).reduce((sum, warranty) => sum + warranty.price, 0);
   const discount = 0; // Will be calculated based on coupon
   const total = subtotal + warrantyTotal - discount;
 
-  const handleQuantityChange = (itemId: number, change: number) => {
+  const handleQuantityChange = async (itemId: string, change: number) => {
+    const currentQuantity = quantities[itemId] || 1;
+    const newQuantity = Math.max(1, currentQuantity + change);
+    
+    // Optimistically update UI
     setQuantities(prev => ({
       ...prev,
-      [itemId]: Math.max(1, (prev[itemId] || 1) + change)
+      [itemId]: newQuantity
     }));
+    
+    // Update via API
+    try {
+      await updateCartItemQuantity(itemId, newQuantity);
+      // Refresh cart to get latest data
+      await refreshCart();
+    } catch (error) {
+      console.error('Error updating cart item quantity:', error);
+      // Revert on error
+      setQuantities(prev => ({
+        ...prev,
+        [itemId]: currentQuantity
+      }));
+    }
   };
 
-  const handleRemoveItem = (itemId: number) => {
-    setQuantities(prev => {
-      const newQuantities = { ...prev };
-      delete newQuantities[itemId];
-      return newQuantities;
-    });
+  const handleRemoveItem = async (itemId: string) => {
+    try {
+      await removeCartItem(itemId);
+      // Remove item from local state
+      setCartItems(prev => prev.filter(item => item.id !== itemId));
+      setQuantities(prev => {
+        const newQuantities = { ...prev };
+        delete newQuantities[itemId];
+        return newQuantities;
+      });
+    } catch (error) {
+      console.error('Error removing cart item:', error);
+    }
   };
 
-  const handleExtendedWarrantyChange = (itemId: number) => {
+  const handleExtendedWarrantyChange = (itemId: string) => {
     setExtendedWarranties(prev => ({
       ...prev,
       [itemId]: !prev[itemId]
     }));
   };
 
-  const handleWarrantySelection = (itemId: number, years: number, price: number) => {
+  const handleWarrantySelection = (itemId: string, years: number, price: number) => {
     setSelectedWarranty(prev => ({
       ...prev,
       [itemId]: { years, price: price * modalQuantity }
@@ -256,135 +287,167 @@ export default function V3CartShopping() {
                   </tr>
                 </thead>
                 <tbody>
-                  {cartItems.map((item) => {
-                    const quantity = quantities[item.id] || 1;
-                    const itemTotal = item.price * quantity;
-                    const savings = calculateSavings(item);
-                    
-                    return (
-                      <tr key={item.id} className="border-b py-4">
-                        {/* Product Column */}
-                        <td className="py-3 text-left">
-                          <div className="flex items-start space-x-2">
-                            <img 
-                              src={item.image} 
-                              alt={item.name} 
-                              className="w-12 h-12 object-cover rounded"
-                            />
-                            <div className="flex-1 text-left">
-                              <h3 className="text-sm font-semibold text-gray-900 text-left">{item.name}</h3>
-                              <p className="text-xs text-gray-500 mt-1 text-left">{item.description}</p>
-                              <div className="flex space-x-3 mt-1 text-left">
-                                <button
-                                  onClick={() => handleRemoveItem(item.id)}
-                                  className="text-red-500 text-xs hover:text-red-700 flex items-center"
-                                >
-                                  <X className="w-3 h-3 mr-1" />
-                                  Remove
-                                </button>
-                                {item.id !== 3 && (
+                  {loading ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-gray-500">
+                        Loading cart...
+                      </td>
+                    </tr>
+                  ) : cartItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-gray-500">
+                        Your cart is empty
+                      </td>
+                    </tr>
+                  ) : (
+                    cartItems.map((item) => {
+                      const quantity = quantities[item.id] || item.quantity || 1;
+                      const itemTotal = item.price * quantity;
+                      const savings = calculateSavings(item);
+                      
+                      return (
+                        <tr key={item.id} className="border-b py-4">
+                          {/* Product Column */}
+                          <td className="py-3 text-left">
+                            <div className="flex items-start space-x-2">
+                              <img 
+                                src={item.image || PLACEHOLDER_IMAGE} 
+                                alt={item.name} 
+                                className="w-12 h-12 object-cover rounded"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+                                }}
+                              />
+                              <div className="flex-1 text-left">
+                                <h3 className="text-sm font-semibold text-gray-900 text-left">{item.name}</h3>
+                                <p className="text-xs text-gray-500 mt-1 text-left">{item.description}</p>
+                                <div className="flex space-x-3 mt-1 text-left">
+                                  <button
+                                    onClick={() => handleRemoveItem(item.id)}
+                                    className="text-red-500 text-xs hover:text-red-700 flex items-center"
+                                  >
+                                    <X className="w-3 h-3 mr-1" />
+                                    Remove
+                                  </button>
                                   <button className="text-green-600 text-xs hover:text-green-700 underline">
                                     Save for Later
                                   </button>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Vendor Column */}
+                          <td className="py-3 pl-0 text-left">
+                            <div className="text-left">
+                              <p className="text-sm font-semibold text-gray-900 text-left">{item.vendor}</p>
+                              <button className="text-blue-600 text-xs hover:text-blue-800 mt-1 underline text-left">
+                                See more details
+                              </button>
+                              <div className="mt-1 text-left">
+                                <span 
+                                  className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
+                                  style={{
+                                    backgroundColor: 'rgba(255, 224, 194, 1)',
+                                    color: 'rgba(255, 96, 4, 1)'
+                                  }}
+                                >
+                                  <img 
+                                    src="/assets/images/v3.2/warranty-icon.png" 
+                                    alt="Warranty" 
+                                    className="w-3 h-3 mr-1"
+                                  />
+                                  {item.warranty}
+                                </span>
+                              </div>
+                              <div className="mt-1 text-left">
+                                <button 
+                                  onClick={() => { setWarrantyModalOpen(true); setSelectedProduct(item); }}
+                                  className="text-[10px] text-left underline hover:no-underline" 
+                                  style={{ color: 'rgba(85, 96, 249, 1)' }}
+                                >
+                                  Add {item.extendedWarranty.years} yr extended warranty at ${item.extendedWarranty.price}
+                                </button>
+                                {selectedWarranty[item.id] && (
+                                  <div className="mt-1 text-[10px] text-green-600">
+                                    ✓ {selectedWarranty[item.id].years} year warranty added (+${selectedWarranty[item.id].price})
+                                  </div>
                                 )}
                               </div>
                             </div>
-                          </div>
-                        </td>
+                          </td>
 
-                        {/* Vendor Column */}
-                        <td className="py-3 pl-0 text-left">
-                          <div className="text-left">
-                            <p className="text-sm font-semibold text-gray-900 text-left">{item.vendor}</p>
-                            <button className="text-blue-600 text-xs hover:text-blue-800 mt-1 underline text-left">
-                              See more details
-                            </button>
-                            <div className="mt-1 text-left">
-                              <span 
-                                className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                                style={{
-                                  backgroundColor: 'rgba(255, 224, 194, 1)',
-                                  color: 'rgba(255, 96, 4, 1)'
-                                }}
-                              >
-                                <img 
-                                  src="/assets/images/v3.2/warranty-icon.png" 
-                                  alt="Warranty" 
-                                  className="w-3 h-3 mr-1"
-                                />
-                                {item.warranty}
-                              </span>
-                            </div>
-                            <div className="mt-1 text-left">
-                              <button 
-                                onClick={() => { setWarrantyModalOpen(true); setSelectedProduct(item); }}
-                                className="text-[10px] text-left underline hover:no-underline" 
-                                style={{ color: 'rgba(85, 96, 249, 1)' }}
-                              >
-                                Add {item.extendedWarranty.years} yr extended warranty at ${item.extendedWarranty.price}
-                              </button>
-                              {selectedWarranty[item.id] && (
-                                <div className="mt-1 text-[10px] text-green-600">
-                                  ✓ {selectedWarranty[item.id].years} year warranty added (+${selectedWarranty[item.id].price})
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Quantity Column */}
-                        <td className="py-3 text-left">
-                          <div className="flex items-center">
-                            <div className="flex items-center border border-gray-300 rounded bg-white">
-                              <button
-                                onClick={() => handleQuantityChange(item.id, -1)}
-                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-l"
-                              >
-                                <Minus className="w-3 h-3 text-black" />
-                              </button>
+                          {/* Quantity Column */}
+                          <td className="py-3 text-left">
+                            <div className="flex items-center">
+                              <div className="flex items-center border border-gray-300 rounded bg-white">
+                                <button
+                                  onClick={() => handleQuantityChange(item.id, -1)}
+                                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-l"
+                                >
+                                  <Minus className="w-3 h-3 text-black" />
+                                </button>
                               <input
                                 type="number"
                                 value={quantity}
-                                onChange={(e) => setQuantities(prev => ({ ...prev, [item.id]: Math.max(1, parseInt(e.target.value) || 1) }))}
+                                onChange={async (e) => {
+                                  const newQuantity = Math.max(1, parseInt(e.target.value) || 1);
+                                  const currentQuantity = quantities[item.id] || item.quantity || 1;
+                                  
+                                  // Optimistically update UI
+                                  setQuantities(prev => ({ ...prev, [item.id]: newQuantity }));
+                                  
+                                  // Update via API
+                                  try {
+                                    await updateCartItemQuantity(item.id, newQuantity);
+                                    // Refresh cart to get latest data
+                                    await refreshCart();
+                                  } catch (error) {
+                                    console.error('Error updating cart item quantity:', error);
+                                    // Revert on error
+                                    setQuantities(prev => ({ ...prev, [item.id]: currentQuantity }));
+                                  }
+                                }}
                                 className="w-12 text-center px-2 py-2 text-xs border-0 focus:outline-none"
                                 min="1"
                               />
-                              <button
-                                onClick={() => handleQuantityChange(item.id, 1)}
-                                className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-r"
-                              >
-                                <Plus className="w-3 h-3 text-black" />
-                              </button>
+                                <button
+                                  onClick={() => handleQuantityChange(item.id, 1)}
+                                  className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-r"
+                                >
+                                  <Plus className="w-3 h-3 text-black" />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="mt-1 text-[10px] flex items-center whitespace-nowrap underline" style={{ color: 'rgba(56, 203, 137, 1)' }}>
-                            <img 
-                              src="/assets/images/v3.2/insurance-icon.png" 
-                              alt="Insurance" 
-                              className="w-3 h-3 mr-1"
-                            />
-                            Insurance starts from $100/yr
-                          </div>
-                        </td>
+                            <div className="mt-1 text-[10px] flex items-center whitespace-nowrap underline" style={{ color: 'rgba(56, 203, 137, 1)' }}>
+                              <img 
+                                src="/assets/images/v3.2/insurance-icon.png" 
+                                alt="Insurance" 
+                                className="w-3 h-3 mr-1"
+                              />
+                              Insurance starts from $100/yr
+                            </div>
+                          </td>
 
-                        {/* Price Column */}
-                        <td className="py-3 text-left">
-                          <p className="text-sm font-semibold text-gray-900">${item.price.toLocaleString()}.00</p>
-                        </td>
+                          {/* Price Column */}
+                          <td className="py-3 text-left">
+                            <p className="text-sm font-semibold text-gray-900">${item.price.toLocaleString()}.00</p>
+                          </td>
 
-                        {/* Subtotal Column */}
-                        <td className="py-3 text-right">
-                          <p className="text-sm font-semibold text-gray-900 text-right">${itemTotal.toLocaleString()}.00</p>
-                          <p className="text-xs text-gray-500 line-through mt-1 text-right">
-                            MRP $ {item.mrp.toLocaleString()}
-                          </p>
-                          <p className="text-xs mt-1 text-right" style={{ color: 'rgba(227, 29, 28, 1)' }}>
-                            Save {savings}%
-                          </p>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          {/* Subtotal Column */}
+                          <td className="py-3 text-right">
+                            <p className="text-sm font-semibold text-gray-900 text-right">${itemTotal.toLocaleString()}.00</p>
+                            <p className="text-xs text-gray-500 line-through mt-1 text-right">
+                              MRP $ {item.mrp.toLocaleString()}
+                            </p>
+                            <p className="text-xs mt-1 text-right" style={{ color: 'rgba(227, 29, 28, 1)' }}>
+                              Save {savings}%
+                            </p>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -531,9 +594,12 @@ export default function V3CartShopping() {
               {/* Product Info */}
               <div className="flex items-center space-x-3 mb-4 p-3 bg-white rounded-lg border border-gray-200">
                 <img 
-                  src={selectedProduct?.image || maven1} 
+                  src={selectedProduct?.image || PLACEHOLDER_IMAGE} 
                   alt="Product" 
                   className="w-16 h-16 object-cover rounded"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE;
+                  }}
                 />
                 <div className="flex-1">
                   <h3 className="font-semibold text-gray-900">{selectedProduct?.name || 'Product'}</h3>
@@ -779,10 +845,10 @@ export default function V3CartShopping() {
                             { years: 3, price: 38, serviceCharge: 2, total: 40, recommended: false, savings: 7 }
                           ].find(option => option.years === selectedWarrantyPlan);
                           
-                          if (warrantyOption) {
+                          if (warrantyOption && selectedProduct) {
                             setSelectedWarranty({
                               ...selectedWarranty,
-                              [1]: { years: warrantyOption.years, price: warrantyOption.total }
+                              [selectedProduct.id]: { years: warrantyOption.years, price: warrantyOption.total }
                             });
                           }
                           setWarrantyModalOpen(false);

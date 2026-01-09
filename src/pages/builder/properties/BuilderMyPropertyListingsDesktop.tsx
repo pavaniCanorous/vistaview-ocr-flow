@@ -7,6 +7,7 @@ import EditIcon from '../../../assets/images/edit-icon.svg';
 import Slider from '@mui/material/Slider';
 import Popover from '@mui/material/Popover';
 import { PROPERTY_API_BASE_URL } from '../../../config/api.config';
+import ProjectPDFs from './ProjectPDFs';
 
 const TABS = ['My Projects', 'Project PDFs'];
 
@@ -743,20 +744,24 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
         </div>
 
         {/* Listings Section */}
-        <div className="mt-2 w-full mx-auto px-2">
-          {loading ? (
-            <div className="text-center py-10">Loading properties...</div>
-          ) : properties.length === 0 ? (
-            <div className="text-center py-10">No properties found.</div>
-          ) : (
-            <>
-              {properties.map(property => (
-                <PropertyCard key={property.property_id || property.name + property.address} property={property} />
-              ))}
-              {loadingMore && <div className="text-center py-4">Loading more...</div>}
-            </>
-          )}
-        </div>
+        {activeTab === 0 ? (
+          <div className="mt-2 w-full mx-auto px-2">
+            {loading ? (
+              <div className="text-center py-10">Loading properties...</div>
+            ) : properties.length === 0 ? (
+              <div className="text-center py-10">No properties found.</div>
+            ) : (
+              <>
+                {properties.map(property => (
+                  <PropertyCard key={property.property_id || property.name + property.address} property={property} />
+                ))}
+                {loadingMore && <div className="text-center py-4">Loading more...</div>}
+              </>
+            )}
+          </div>
+        ) : (
+          <ProjectPDFs />
+        )}
       </div>
     </div>
   );

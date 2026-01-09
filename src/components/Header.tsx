@@ -20,6 +20,7 @@ import WebAgentSignup from '../pages/auth/WebAgentSignup';
 import goldMyListing from '../assets/images/gold-mylisting.svg';
 import goldMy3d from '../assets/images/gold-my3d.svg';
 import SignInPopover from './SignInPopover';
+import { fetchCart } from '../utils/api';
 
 function capitalize(str: string) {
   if (!str) return '';
@@ -40,6 +41,30 @@ const Header = () => {
   const isBuilder = useAuthData().user?.user_type === 'builder';
   const isBuyer = useAuthData().user?.user_type === 'buyer';
   const showAgentNav = isAgent || isBuilder; // Show agent navbar for both agents and builders
+  const [cartCount, setCartCount] = useState(0);
+
+  // Fetch cart count
+  useEffect(() => {
+    if (isLoggedIn && isBuyer) {
+      const loadCartCount = async () => {
+        try {
+          const response = await fetchCart();
+          if (response.status && response.data) {
+            setCartCount(response.data.total_items || 0);
+          }
+        } catch (error) {
+          console.error('Error fetching cart count:', error);
+          setCartCount(0);
+        }
+      };
+      loadCartCount();
+      // Refresh cart count every 5 seconds
+      const interval = setInterval(loadCartCount, 5000);
+      return () => clearInterval(interval);
+    } else {
+      setCartCount(0);
+    }
+  }, [isLoggedIn, isBuyer]);
 
   // Get username from storage
   const username =
@@ -230,12 +255,14 @@ const Header = () => {
                 <img src={cartIcon} alt="Cart" className="w-6 h-6" />
               </div>
               {/* Badge count */}
-              <span 
-                className="absolute -top-1 -right-1 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-semibold"
-                style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
-              >
-                3
-              </span>
+              {cartCount > 0 && (
+                <span 
+                  className="absolute -top-1 -right-1 text-white text-xs rounded-full min-w-[20px] h-5 flex items-center justify-center font-semibold px-1"
+                  style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                >
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
             </Link>
             {showAgentNav ? <AgentMenu navLink={navLink} /> : <BuyerMenu navLink={navLink} />}
           </>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import logo from '../../assets/images/v3.2/main-page-logo.png';
 import locationIcon from '../../assets/images/v3.2/location-icon.png';
@@ -9,13 +9,39 @@ import WebLogin from '../../pages/auth/WebLogin';
 import WebMobileLogin from '../../pages/auth/WebMobileLogin';
 import WebSignup from '../../pages/auth/WebSignup';
 import WebAgentSignup from '../../pages/auth/WebAgentSignup';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth, useAuthData } from '../../contexts/AuthContext';
 import V3SignupModal from './V3SignupModal';
 import V3AgentSignupModal from './V3AgentSignupModal';
+import { fetchCart } from '../../utils/api';
 
 const V3Header = () => {
 	const { t, i18n } = useTranslation();
 	const { isLoggedIn } = useAuth();
+	const isBuyer = useAuthData().user?.user_type === 'buyer';
+	const [cartCount, setCartCount] = useState(0);
+
+	// Fetch cart count
+	useEffect(() => {
+		if (isLoggedIn && isBuyer) {
+			const loadCartCount = async () => {
+				try {
+					const response = await fetchCart();
+					if (response.status && response.data) {
+						setCartCount(response.data.total_items || 0);
+					}
+				} catch (error) {
+					console.error('Error fetching cart count:', error);
+					setCartCount(0);
+				}
+			};
+			loadCartCount();
+			// Refresh cart count every 5 seconds
+			const interval = setInterval(loadCartCount, 5000);
+			return () => clearInterval(interval);
+		} else {
+			setCartCount(0);
+		}
+	}, [isLoggedIn, isBuyer]);
 
 	const countries = React.useMemo(
 		() => (t('header.modal.countries', { returnObjects: true }) as Array<{ country: string; language: string; flag: string }>) || [],
@@ -129,12 +155,14 @@ const V3Header = () => {
 									<img src={cartIcon} alt="Cart" className="w-6 h-6" />
 								</div>
 								{/* Badge count */}
-								<span 
-									className="absolute -top-1 -right-1 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-semibold"
-									style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
-								>
-									3
-								</span>
+								{cartCount > 0 && (
+									<span 
+										className="absolute -top-1 -right-1 text-white text-xs rounded-full min-w-[20px] h-5 flex items-center justify-center font-semibold px-1"
+										style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+									>
+										{cartCount > 99 ? '99+' : cartCount}
+									</span>
+								)}
 							</Link>
 						)}
 

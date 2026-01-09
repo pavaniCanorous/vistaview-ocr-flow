@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import { Check, ArrowLeft, Edit2, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import verifyInProgressImage from '../../assets/images/v3.2/verify_inprogress.pn
 import { fetchCompanyTypes, fetchRoleTypes, fetchCountries, fetchStateCityHierarchy, uploadFile, validateFile, submitBuilderOnboarding, fetchBuilderOnboarding, CompanyType, RoleType, Country, StateCityHierarchy, State, City } from '../../utils/api';
 import { showGlobalToast } from '../../utils/toast';
 import { useAuth } from '../../contexts/AuthContext';
+import { AUTH_API_BASE_URL } from '../../config/api.config';
 
 const STEPS = [
   { id: 1, name: 'Builder Account Creation', key: 'account' },
@@ -42,6 +43,8 @@ const BuilderOnboarding: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(2); // Start at step 2 (Company & Compliance)
   const [submitting, setSubmitting] = useState(false);
   const [verificationSubmitted, setVerificationSubmitted] = useState(false);
+  const [verifyingGst, setVerifyingGst] = useState(false);
+  const [gstError, setGstError] = useState<string>('');
   
   // Form state
   const [selectedCountry, setSelectedCountry] = useState('');
@@ -90,6 +93,7 @@ const BuilderOnboarding: React.FC = () => {
   const [showCountryDropdownStep3, setShowCountryDropdownStep3] = useState(false);
   const [showRoleTypeDropdown, setShowRoleTypeDropdown] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [hasGstDetails, setHasGstDetails] = useState(false);
   
   // API data state
   const [companyTypes, setCompanyTypes] = useState<CompanyType[]>([]);
@@ -265,133 +269,170 @@ const BuilderOnboarding: React.FC = () => {
     loadCountries();
   }, []);
 
-  // Fetch existing onboarding data on mount
-  useEffect(() => {
-    const loadOnboardingData = async () => {
-      if (!user?.user_id) {
-        return;
-      }
+  // Function to load onboarding data from API
+  const loadOnboardingData = useCallback(async (isInitialLoad: boolean = false) => {
+    if (!user?.user_id) {
+      return;
+    }
 
-      try {
-        const response = await fetchBuilderOnboarding(user.user_id);
-        if (response.status && response.data) {
-          const data = response.data;
-          
-          // Set current step based on API response
-          if (data.current_step) {
+    try {
+      const response = await fetchBuilderOnboarding(user.user_id);
+      if (response.status && response.data) {
+        const data = response.data;
+        
+        // Set current step based on API response (only on initial load)
+        // If API shows step 1, display step 2 (Company & Compliance Details)
+        if (isInitialLoad && data.current_step) {
+          if (data.current_step === 1) {
+            setCurrentStep(2);
+          } else {
             setCurrentStep(data.current_step);
           }
+        }
 
-          // Prefill Step 1 data (Business Registration)
-          if (data.business_registration) {
-            const br = data.business_registration;
-            setBusinessName(br.business_name || '');
-            setGstNumber(br.govt_number || '');
-            setReraIdType(br.govt_details?.rera_id_type || '');
-            setReraId(br.govt_details?.rera_id || '');
-            setCompanyCertFileUrl(br.govt_certificate || null);
-            
-            // Set country for step 1
-            if (br.country_detail) {
-              setSelectedCountry(br.country_detail.name || '');
-              setSelectedCountryIdStep1(br.country || br.country_detail.id || '');
-            }
+        // Prefill Step 1 data (Business Registration)
+        if (data.business_registration) {
+          const br = data.business_registration;
+          setBusinessName(br.business_name || '');
+          setGstNumber(br.govt_number || '');
+          setReraIdType(br.govt_details?.rera_id_type || '');
+          setReraId(br.govt_details?.rera_id || '');
+          setCompanyCertFileUrl(br.govt_certificate || null);
+          
+          // Check if GST details are present
+          const hasGstData = br.govt_details && (
+            br.govt_details.status ||
+            br.govt_details.duty_type ||
+            br.govt_details.full_response ||
+            br.govt_details.registration_date ||
+            br.govt_details.state_jurisdiction ||
+            br.govt_details.center_jurisdiction
+          );
+          setHasGstDetails(!!hasGstData);
+          
+          // Set verified status if GST is verified
+          if (hasGstData && br.govt_number) {
+            setGstVerified(true);
           }
-
-          // Prefill Step 2 data (Company Details)
-          if (data.company_details) {
-            const cd = data.company_details;
-            setCompanyType(cd.company_type_detail?.name || '');
-            setCompanyTypeId(cd.company_type || '');
-            setYearOfEstablishment(cd.year?.toString() || '');
-            setLogoFileUrl(cd.logo_url || null);
-            setAddressLine1(cd.address_line1 || '');
-            setAddressLine2(cd.address_line2 || '');
-            setPostalCode(cd.postal_code || '');
-            setCountryIdStep2(cd.country || '');
-            
-            // Set state and city
-            if (cd.state_detail) {
-              setState(cd.state_detail.name || '');
-              setStateId(cd.state || '');
-            }
-            if (cd.city_detail) {
-              setCity(cd.city_detail.name || '');
-              setCityId(cd.city || '');
-            }
-            
-            // Set country for step 2
-            if (cd.country_detail) {
-              setSelectedCountry(cd.country_detail.name || '');
-              // Fetch state-city hierarchy for step 2
-              if (cd.country) {
-                try {
-                  const hierarchy = await fetchStateCityHierarchy(cd.country);
-                  setStateCityHierarchyStep2(hierarchy);
-                } catch (error) {
-                  console.error('Error fetching state-city hierarchy for step 2:', error);
-                }
-              }
-            }
-            
-            // Show company details form if step 2 data exists
-            if (data.current_step >= 2) {
-              setShowCompanyDetailsForm(true);
-            }
-          }
-
-          // Prefill Step 3 data (Service Locations)
-          if (data.service_locations && Array.isArray(data.service_locations)) {
-            const serviceLocations = data.service_locations.map((sl: any) => ({
-              id: sl.id || Date.now().toString() + Math.random(),
-              name: sl.project_name || '',
-              location: sl.state_detail?.name || sl.city_detail?.name || '',
-              reraId: '', // RERA ID is not in the API response for service locations
-              locationType: sl.location_type || 'state',
-              stateId: sl.state || null,
-              cityId: sl.city || null,
-              countryId: sl.country || '',
-            }));
-            setProjects(serviceLocations);
-            
-            // Set country for step 3 if there are service locations
-            if (serviceLocations.length > 0 && serviceLocations[0].countryId) {
-              setSelectedCountryId(serviceLocations[0].countryId);
-              // Find and set country name from countries list
-              const countryData = data.service_locations[0]?.country_detail;
-              if (countryData) {
-                setCountry(countryData.name || '');
-              }
-              // Fetch state-city hierarchy for step 3
-              try {
-                const hierarchy = await fetchStateCityHierarchy(serviceLocations[0].countryId);
-                setStateCityHierarchy(hierarchy);
-              } catch (error) {
-                console.error('Error fetching state-city hierarchy for step 3:', error);
-              }
-            }
-          }
-
-          // Prefill Step 4 data (Contact Persons)
-          if (data.contact_persons && Array.isArray(data.contact_persons)) {
-            const contactPersons = data.contact_persons.map((cp: any) => ({
-              id: cp.id || Date.now().toString() + Math.random(),
-              name: cp.name || '',
-              role: cp.role_type_detail?.name || '',
-              roleTypeId: cp.role_type || '',
-              contactNo: cp.contact_no || '',
-              email: cp.email_id || '',
-            }));
-            setContacts(contactPersons);
+          
+          // Set country for step 1
+          if (br.country_detail) {
+            setSelectedCountry(br.country_detail.name || '');
+            setSelectedCountryIdStep1(br.country || br.country_detail.id || '');
           }
         }
-      } catch (error) {
-        console.error('Error fetching onboarding data:', error);
-        // Don't show error toast, just log it - user might be starting fresh
+
+        // Prefill Step 2 data (Company Details)
+        if (data.company_details) {
+          const cd = data.company_details;
+          setCompanyType(cd.company_type_detail?.name || '');
+          setCompanyTypeId(cd.company_type || '');
+          setYearOfEstablishment(cd.year?.toString() || '');
+          setLogoFileUrl(cd.logo_url || null);
+          setAddressLine1(cd.address_line1 || '');
+          setAddressLine2(cd.address_line2 || '');
+          setPostalCode(cd.postal_code || '');
+          setCountryIdStep2(cd.country || '');
+          
+          // Set state and city
+          if (cd.state_detail) {
+            setState(cd.state_detail.name || '');
+            setStateId(cd.state || '');
+          }
+          if (cd.city_detail) {
+            setCity(cd.city_detail.name || '');
+            setCityId(cd.city || '');
+          }
+          
+          // Set country for step 2
+          if (cd.country_detail) {
+            setSelectedCountry(cd.country_detail.name || '');
+            // Fetch state-city hierarchy for step 2
+            if (cd.country) {
+              try {
+                const hierarchy = await fetchStateCityHierarchy(cd.country);
+                setStateCityHierarchyStep2(hierarchy);
+              } catch (error) {
+                console.error('Error fetching state-city hierarchy for step 2:', error);
+              }
+            }
+          }
+          
+          // Show company details form if step 2 data exists or if current_step is 1
+          if (data.current_step >= 2 || data.current_step === 1) {
+            setShowCompanyDetailsForm(true);
+          }
+        }
+
+        // Prefill Step 3 data (Service Locations)
+        if (data.service_locations && Array.isArray(data.service_locations)) {
+          const serviceLocations = data.service_locations.map((sl: any) => ({
+            id: sl.id || Date.now().toString() + Math.random(),
+            name: sl.project_name || '',
+            location: sl.state_detail?.name || sl.city_detail?.name || '',
+            reraId: '', // RERA ID is not in the API response for service locations
+            locationType: sl.location_type || 'state',
+            stateId: sl.state || null,
+            cityId: sl.city || null,
+            countryId: sl.country || '',
+          }));
+          setProjects(serviceLocations);
+          
+          // Set country for step 3 if there are service locations
+          if (serviceLocations.length > 0 && serviceLocations[0].countryId) {
+            setSelectedCountryId(serviceLocations[0].countryId);
+            // Find and set country name from countries list
+            const countryData = data.service_locations[0]?.country_detail;
+            if (countryData) {
+              setCountry(countryData.name || '');
+            }
+            // Fetch state-city hierarchy for step 3
+            try {
+              const hierarchy = await fetchStateCityHierarchy(serviceLocations[0].countryId);
+              setStateCityHierarchy(hierarchy);
+            } catch (error) {
+              console.error('Error fetching state-city hierarchy for step 3:', error);
+            }
+          }
+        }
+
+        // Prefill Step 4 data (Contact Persons)
+        if (data.contact_persons && Array.isArray(data.contact_persons)) {
+          const contactPersons = data.contact_persons.map((cp: any) => ({
+            id: cp.id || Date.now().toString() + Math.random(),
+            name: cp.name || '',
+            role: cp.role_type_detail?.name || '',
+            roleTypeId: cp.role_type || '',
+            contactNo: cp.contact_no || '',
+            email: cp.email_id || '',
+          }));
+          setContacts(contactPersons);
+        }
       }
-    };
-    loadOnboardingData();
+    } catch (error) {
+      console.error('Error fetching onboarding data:', error);
+      // Don't show error toast, just log it - user might be starting fresh
+    }
   }, [user?.user_id]);
+
+  // Fetch existing onboarding data on mount
+  useEffect(() => {
+    loadOnboardingData(true); // true indicates initial load
+  }, [loadOnboardingData]);
+
+  // Fetch latest onboarding data when step changes
+  useEffect(() => {
+    if (user?.user_id && currentStep > 1) {
+      loadOnboardingData(false); // false indicates step change, not initial load
+    }
+  }, [currentStep, user?.user_id, loadOnboardingData]);
+
+  // Fetch latest onboarding data when step changes
+  useEffect(() => {
+    if (user?.user_id && currentStep > 1) {
+      loadOnboardingData(false); // false indicates step change, not initial load
+    }
+  }, [currentStep, user?.user_id, loadOnboardingData]);
 
   // Fetch state-city hierarchy when country is selected in step 3
   useEffect(() => {
@@ -436,21 +477,85 @@ const BuilderOnboarding: React.FC = () => {
     }
   };
 
+  // Verify GST/TIN Number
+  const handleVerifyGst = async () => {
+    if (!gstNumber.trim() || !user?.user_id) {
+      return;
+    }
+
+    try {
+      setVerifyingGst(true);
+      setGstError(''); // Clear any previous errors
+      const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+      const authHeader = token ? `Bearer ${token}` : '';
+
+      const response = await fetch(`${AUTH_API_BASE_URL}/api/v1/common/gst/verify/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authHeader ? { Authorization: authHeader } : {}),
+        },
+        body: JSON.stringify({
+          tin_number: gstNumber.trim()
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.status && data.data) {
+        if (data.data.verified === true) {
+          setGstVerified(true);
+          setGstError('');
+          showGlobalToast('TIN number verified successfully');
+          
+          // Refresh onboarding data to get updated GST details
+          try {
+            const onboardingResponse = await fetchBuilderOnboarding(user.user_id);
+            if (onboardingResponse.status && onboardingResponse.data) {
+              const onboardingData = onboardingResponse.data;
+              
+              // Update GST details state
+              if (onboardingData.business_registration?.govt_details) {
+                const hasGstData = onboardingData.business_registration.govt_details && (
+                  onboardingData.business_registration.govt_details.status ||
+                  onboardingData.business_registration.govt_details.duty_type ||
+                  onboardingData.business_registration.govt_details.full_response ||
+                  onboardingData.business_registration.govt_details.registration_date ||
+                  onboardingData.business_registration.govt_details.state_jurisdiction ||
+                  onboardingData.business_registration.govt_details.center_jurisdiction
+                );
+                setHasGstDetails(!!hasGstData);
+              }
+              
+              // Update business name if provided by API
+              if (onboardingData.business_registration?.business_name) {
+                setBusinessName(onboardingData.business_registration.business_name);
+              }
+            }
+          } catch (error) {
+            console.error('Error refreshing onboarding data:', error);
+          }
+        } else {
+          setGstVerified(false);
+          setGstError('Invalid TIN number');
+        }
+      } else {
+        setGstVerified(false);
+        setGstError('Invalid TIN number');
+      }
+    } catch (error: any) {
+      console.error('Error verifying GST:', error);
+      setGstVerified(false);
+      setGstError('Invalid TIN number');
+    } finally {
+      setVerifyingGst(false);
+    }
+  };
+
   // Submit step 1 data (Company & Compliance Details)
   const submitStep1 = async (): Promise<boolean> => {
     if (!user?.user_id) {
       showGlobalToast('User not authenticated');
-      return false;
-    }
-
-    // Use stored country ID from step 1
-    if (!selectedCountryIdStep1) {
-      showGlobalToast('Please select a country');
-      return false;
-    }
-
-    if (!businessName || !gstNumber || !companyCertFileUrl) {
-      showGlobalToast('Please fill all required fields');
       return false;
     }
 
@@ -489,11 +594,6 @@ const BuilderOnboarding: React.FC = () => {
       return false;
     }
 
-    if (!companyTypeId || !logoFileUrl || !addressLine1 || !cityId || !stateId || !countryIdStep2 || !postalCode || !yearOfEstablishment) {
-      showGlobalToast('Please fill all required fields');
-      return false;
-    }
-
     try {
       setSubmitting(true);
       const data = {
@@ -526,11 +626,6 @@ const BuilderOnboarding: React.FC = () => {
   const submitStep3 = async (): Promise<boolean> => {
     if (!user?.user_id) {
       showGlobalToast('User not authenticated');
-      return false;
-    }
-
-    if (projects.length === 0) {
-      showGlobalToast('Please add at least one project');
       return false;
     }
 
@@ -567,11 +662,6 @@ const BuilderOnboarding: React.FC = () => {
   const submitStep4 = async (): Promise<boolean> => {
     if (!user?.user_id) {
       showGlobalToast('User not authenticated');
-      return false;
-    }
-
-    if (contacts.length === 0) {
-      showGlobalToast('Please add at least one contact');
       return false;
     }
 
@@ -695,18 +785,22 @@ const BuilderOnboarding: React.FC = () => {
           return (
             <div className="space-y-6">
               {/* Notification Banners */}
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
-                <Check size={20} className="text-green-600 flex-shrink-0" />
-                <p className="text-sm text-green-800">
-                  Your GSTIN are verified, please proceed with RERA and License details
-                </p>
-              </div>
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-                <span className="text-red-600 text-xl flex-shrink-0">⚠</span>
-                <p className="text-sm text-red-800">
-                  You are considered as Non-registered company and add required details
-                </p>
-              </div>
+              {hasGstDetails && (
+                <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
+                  <Check size={20} className="text-green-600 flex-shrink-0" />
+                  <p className="text-sm text-green-800">
+                    Your GSTIN are verified, please proceed with RERA and License details
+                  </p>
+                </div>
+              )}
+              {!hasGstDetails && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+                  <span className="text-red-600 text-xl flex-shrink-0">⚠</span>
+                  <p className="text-sm text-red-800">
+                    You are considered as Non-registered company and add required details
+                  </p>
+                </div>
+              )}
 
               {/* Company Details Form - Two Columns */}
               <div className="grid grid-cols-2 gap-6">
@@ -1079,6 +1173,16 @@ const BuilderOnboarding: React.FC = () => {
         // Initial step 2 form
         return (
           <div className="space-y-6">
+            {/* GST Verification Info Card */}
+            {hasGstDetails && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
+                <Check size={20} className="text-green-600 flex-shrink-0" />
+                <p className="text-sm text-green-800">
+                  Your GSTIN are verified, please proceed with RERA and License details
+                </p>
+              </div>
+            )}
+            
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">
                 Where is your business registered ?
@@ -1151,26 +1255,63 @@ const BuilderOnboarding: React.FC = () => {
 
             <div>
               <label className="block text-sm font-bold text-gray-900 mb-2">
-                GST Number (Optional)
+                TIN Number (Optional)
               </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={gstNumber}
-                  onChange={(e) => setGstNumber(e.target.value)}
-                  className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                />
-                {gstVerified && (
-                  <button
-                    type="button"
-                    className="px-3 py-2 bg-green-600 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
-                    style={{
-                      background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={gstNumber}
+                    onChange={(e) => {
+                      setGstNumber(e.target.value);
+                      setGstVerified(false); // Reset verified status when TIN number changes
+                      setGstError(''); // Clear error when user types
                     }}
-                  >
-                    <Check size={14} className="text-white" />
-                    Verified
-                  </button>
+                    className={`flex-1 border rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 ${
+                      gstError 
+                        ? 'border-red-500 focus:ring-red-500' 
+                        : 'border-gray-300 focus:ring-[#16634a]'
+                    }`}
+                    placeholder="Enter TIN Number"
+                  />
+                  {gstNumber && !gstVerified && (
+                    <button
+                      type="button"
+                      onClick={handleVerifyGst}
+                      disabled={verifyingGst || !gstNumber.trim()}
+                      className="px-4 py-2 text-white text-xs font-semibold rounded-lg flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      style={{
+                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+                      }}
+                    >
+                      {verifyingGst ? (
+                        <>
+                          <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Verifying...
+                        </>
+                      ) : (
+                        'Verify'
+                      )}
+                    </button>
+                  )}
+                  {gstVerified && (
+                    <button
+                      type="button"
+                      className="px-3 py-2 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
+                      style={{
+                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+                      }}
+                    >
+                      <Check size={14} className="text-white" />
+                      Verified
+                    </button>
+                  )}
+                </div>
+                {gstError && (
+                  <p className="text-sm text-red-600 mt-1">{gstError}</p>
                 )}
               </div>
               {gstVerified && gstNumber && (
