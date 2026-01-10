@@ -2097,7 +2097,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
 
   return (
     <div 
-      className="fixed inset-0 z-[1001] flex items-center justify-center bg-green-900 bg-opacity-50 animate-fade-in"
+      className="fixed inset-0 z-[2000] flex items-center justify-center bg-green-900 bg-opacity-50 animate-fade-in"
       onClick={handleBackdropClick}
     >
       <div className="relative w-full max-w-3xl mx-4 max-h-[95vh] bg-white rounded-2xl shadow-2xl animate-chatbot-slide-up chatbot-modal">

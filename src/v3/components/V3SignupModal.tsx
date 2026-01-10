@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { showGlobalToast } from '../../utils/toast';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChatbot } from '../../contexts/ChatbotContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
 import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
@@ -81,6 +82,7 @@ type Props = {
 const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCreateAccount }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { openChatbot } = useChatbot();
   const [name, setName] = React.useState('');
   const [mobile, setMobile] = React.useState('');
   const [accept, setAccept] = React.useState(false);
@@ -573,6 +575,11 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
           <div className="flex justify-center gap-4">
             <button
               type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openChatbot('');
+              }}
               className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
             >
               <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
@@ -580,6 +587,11 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
             </button>
             <button
               type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openChatbot('');
+              }}
               className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
             >
               <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
@@ -587,6 +599,11 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
             </button>
             <button
               type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openChatbot('');
+              }}
               className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
             >
               <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />

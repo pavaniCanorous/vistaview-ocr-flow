@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChatbot } from '../../contexts/ChatbotContext';
 import { showGlobalToast } from '../../utils/toast';
 import { Check } from 'lucide-react';
 import useIsMobile from '../../hooks/useIsMobile';
@@ -163,6 +164,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
     const navigate = useNavigate();
     const isMobile = useIsMobile();
     const { setIsLoggedIn, setUser } = useAuth();
+    const { openChatbot } = useChatbot();
     const [mobile, setMobile] = useState('');
     const [professionalType, setProfessionalType] = useState('');
     const [professionalName, setProfessionalName] = useState('');
@@ -710,6 +712,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                 <div className="flex justify-center gap-4">
                     <button
                         type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openChatbot('');
+                        }}
                         className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                     >
                         <img src={talkativeIcon} alt="Talkative" className="w-6 h-6" />
@@ -717,6 +724,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                     </button>
                     <button
                         type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openChatbot('');
+                        }}
                         className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                     >
                         <img src={interactiveIcon} alt="Interactive" className="w-6 h-6" />
@@ -724,6 +736,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                     </button>
                     <button
                         type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openChatbot('');
+                        }}
                         className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                     >
                         <img src={textChatIcon} alt="Text chat" className="w-6 h-6" />
@@ -1142,6 +1159,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
             <div className="flex justify-center gap-4">
                 <button
                     type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openChatbot('');
+                    }}
                     className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                 >
                     <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
@@ -1149,6 +1171,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                 </button>
                 <button
                     type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openChatbot('');
+                    }}
                     className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                 >
                     <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
@@ -1156,6 +1183,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                 </button>
                 <button
                     type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openChatbot('');
+                    }}
                     className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
                 >
                     <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />
