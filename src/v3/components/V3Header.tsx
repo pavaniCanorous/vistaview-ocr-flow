@@ -13,6 +13,7 @@ import { useAuth, useAuthData } from '../../contexts/AuthContext';
 import V3SignupModal from './V3SignupModal';
 import V3AgentSignupModal from './V3AgentSignupModal';
 import { fetchCart } from '../../utils/api';
+import DarkModeToggle from '../../components/DarkModeToggle';
 
 const V3Header = () => {
 	const { t, i18n } = useTranslation();
@@ -91,8 +92,8 @@ const V3Header = () => {
 	};
 
 	return (
-		<header className="w-full fixed top-0 left-0 z-50 bg-white h-16">
-			<div className="w-full px-6 md:px-8 h-16 flex items-center justify-between border-b border-gray-100">
+		<header className="w-full fixed top-0 left-0 z-50 bg-white dark:bg-gray-900 h-16">
+			<div className="w-full px-6 md:px-8 h-16 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
 				{/* Logo */}
 				<Link to="/" className="cursor-pointer">
 					<img src={logo} alt={t('header.logoAlt')} className="h-13 md:h-12 w-auto" />
@@ -102,14 +103,15 @@ const V3Header = () => {
 				<div className="hidden md:flex items-center gap-6">
 					{/* Nav - Desktop (solid green text) */}
 					<nav className="flex items-center gap-16">
-						<a href="#about" className="transition" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.aboutUs')}</a>
-						<a href="#how-it-works" className="transition" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.howItWorks')}</a>
-						<a href="#partners" className="transition" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.ourPartners')}</a>
-						<a href="#lend" className="transition" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.lendWithUs')}</a>
+						<a href="#about" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.aboutUs')}</a>
+						<a href="#how-it-works" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.howItWorks')}</a>
+						<a href="#partners" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.ourPartners')}</a>
+						<a href="#lend" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.lendWithUs')}</a>
 					</nav>
 
 					{/* Controls */}
 					<div className="flex items-center gap-3">
+						<DarkModeToggle />
 						{/* Language/Country selector opens modal */}
 						<button
 							onClick={() => {

@@ -689,11 +689,11 @@ const BuilderOnboarding: React.FC = () => {
       return;
     }
 
-    // Submit step 2 data and navigate to listing page
+    // Submit step 2 data and navigate to About Us page
     if (currentStep === 2 && showCompanyDetailsForm) {
       const success = await submitStep2();
       if (success) {
-        navigate('/builder/properties/listings');
+        navigate('/builder/about-us');
       }
       return;
     }

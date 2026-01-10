@@ -1247,3 +1247,80 @@ USER_MESSAGE = ${message}`
     return null;
   }
 };
+
+/**
+ * Beautify content using AI
+ */
+export interface BeautifyContentRequest {
+  content: string;
+  basis: 'professional' | 'casual' | 'formal';
+}
+
+export interface BeautifyContentResponse {
+  status: boolean;
+  status_code: number;
+  data: {
+    original_content: string;
+    beautified_content: string;
+    basis: string;
+    model_used: string;
+  };
+  message: string;
+}
+
+export const beautifyContent = async (data: BeautifyContentRequest): Promise<BeautifyContentResponse> => {
+  const token = CryptoStorage.get("authentication")?.access_token || localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  
+  const response = await fetch(`${AUTH_API_BASE_URL}/api/v1/common/beautify-content/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Failed to beautify content: ${response.status} - ${errorText}`);
+  }
+
+  const result = await response.json();
+  return result;
+};
+
+/**
+ * Submit vendor onboarding data
+ */
+export interface VendorOnboardingRequest {
+  user_id: string;
+  about_us: string;
+}
+
+export interface VendorOnboardingResponse {
+  status: boolean;
+  status_code: number;
+  data?: any;
+  message: string;
+}
+
+export const submitVendorOnboarding = async (data: VendorOnboardingRequest): Promise<VendorOnboardingResponse> => {
+  const token = CryptoStorage.get("authentication")?.access_token || localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+  
+  const response = await fetch(`${AUTH_API_BASE_URL}/api/v1/common/vendor/onboarding/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Failed to submit vendor onboarding: ${response.status} - ${errorText}`);
+  }
+
+  const result = await response.json();
+  return result;
+};

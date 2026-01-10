@@ -48,6 +48,15 @@
 /* Set default font family for the entire application */
 body {
   font-family: 'Inter', sans-serif;
+  background-color: white;
+  color: #111827;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Dark mode styles */
+.dark body {
+  background-color: #111827;
+  color: #f9fafb;
 }
 
 /* Force Italiana font when needed */

@@ -36,6 +36,7 @@ import SkyvenWithSurroundingsViewer from '../pages/building/SkyvenWithSurroundin
 import SkyvenData from '../pages/building/SkyvenData';
 import InteractivePlotMap from '../pages/map/InteractivePlotMap';
 import BuilderOnboarding from '../pages/builder/BuilderOnboarding';
+import AboutUsPage from '../pages/builder/AboutUsPage';
 import BuilderProfilePage from '../pages/builder/profile/BuilderProfilePage';
 import BuilderMyPropertyListings from '../pages/builder/properties/BuilderMyPropertyListings';
 import BuilderAddOrUpdatePropertyWizard from '../pages/builder/properties/addProperty/AddOrUpdatePropertyWizard';
@@ -84,6 +85,7 @@ export const CommonRoutes = [
   <Route path="/skyven-data" element={<SkyvenData />} key="skyven-data" />,
   <Route path="/plot-map" element={<InteractivePlotMap />} key="plot-map" />,
   <Route path="/builder/onboarding" element={<BuilderOnboarding />} key="builder-onboarding" />,
+  <Route path="/builder/about-us" element={<ProtectedRoute><AboutUsPage /></ProtectedRoute>} key="builder-about-us" />,
   <Route path="/builder/profile" element={<ProtectedRoute><BuilderProfilePage /></ProtectedRoute>} key="builder-profile" />,
   <Route path="/builder/properties/listings" element={<ProtectedRoute><BuilderMyPropertyListings /></ProtectedRoute>} key="builder-listings" />,
   <Route path="/builder/properties/pdf-upload" element={<ProtectedRoute><ProjectPDFUpload /></ProtectedRoute>} key="builder-pdf-upload" />,

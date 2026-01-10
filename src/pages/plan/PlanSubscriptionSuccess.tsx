@@ -13,7 +13,17 @@ export default function PlanSubscriptionSuccess({ onBack, onContinue, selectedPl
   const plan = selectedPlan || JSON.parse(localStorage.getItem('selectedPlan') || '{}');
   // Provide default handlers if not passed
   // const handleBack = onBack || (() => { navigate('/v3/plan/checkout'); });
-  const handleContinue = onContinue || (() => { navigate('/'); });
+  
+  // Check if there's a redirect path stored (e.g., from about us page)
+  const redirectPath = localStorage.getItem('redirectAfterSubscription');
+  const handleContinue = onContinue || (() => { 
+    if (redirectPath) {
+      localStorage.removeItem('redirectAfterSubscription');
+      navigate(redirectPath);
+    } else {
+      navigate('/');
+    }
+  });
 
   if (isMobile) {
     return (

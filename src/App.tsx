@@ -15,6 +15,7 @@ import { FloatingAskBarProvider } from './contexts/FloatingAskBarContext';
 import { ChatbotProvider, useChatbot } from './contexts/ChatbotContext';
 import { CartProvider } from './contexts/CartContext';
 import { AIModeProvider } from './contexts/AIModeContext';
+import { DarkModeProvider } from './contexts/DarkModeContext';
 import FloatingAskBar from './components/FloatingAskBar';
 import ChatbotModal from './components/ChatbotModal';
 
@@ -84,26 +85,28 @@ const App: React.FC = () => {
   
   return (
     <LanguageProvider>
-      <AuthProvider>
-        <Provider store={store}>
-          <ToastContext.Provider value={{ showToast }}>
-            <FloatingAskBarProvider>
-              <CartProvider>
-                <ChatbotProvider>
-                  <AIModeProvider>
-                    <Router>
-                      <AppContent />
-                      <FloatingAskBar />
-                      <ChatbotModalWrapper />
-                      {ToastComponent}
-                    </Router>
-                  </AIModeProvider>
-                </ChatbotProvider>
-              </CartProvider>
-            </FloatingAskBarProvider>
-          </ToastContext.Provider>
-        </Provider>
-      </AuthProvider>
+      <DarkModeProvider>
+        <AuthProvider>
+          <Provider store={store}>
+            <ToastContext.Provider value={{ showToast }}>
+              <FloatingAskBarProvider>
+                <CartProvider>
+                  <ChatbotProvider>
+                    <AIModeProvider>
+                      <Router>
+                        <AppContent />
+                        <FloatingAskBar />
+                        <ChatbotModalWrapper />
+                        {ToastComponent}
+                      </Router>
+                    </AIModeProvider>
+                  </ChatbotProvider>
+                </CartProvider>
+              </FloatingAskBarProvider>
+            </ToastContext.Provider>
+          </Provider>
+        </AuthProvider>
+      </DarkModeProvider>
     </LanguageProvider>
   );
 };

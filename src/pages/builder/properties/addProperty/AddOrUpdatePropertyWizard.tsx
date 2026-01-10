@@ -12,7 +12,7 @@ import PropertyContactInfo from '../../../agent/properties/addProperty/PropertyC
 import PropertyReview, { PublishSuccessModal } from '../../../agent/properties/addProperty/PropertyReview';
 import MultipleUnitPropertyReview from './MultipleUnitPropertyReview';
 import api from '../../../../utils/api';
-import { AGENT_API_BASE_URL } from '../../../../config/api.config';
+import { AGENT_API_BASE_URL, PROPERTY_API_BASE_URL } from '../../../../config/api.config';
 import { showGlobalToast } from '../../../../utils/toast';
 import { useContext } from 'react';
 import { ToastContext } from '../../../../App';
@@ -443,35 +443,52 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
         other_features: Array.isArray(values.otherFeatures) ? values.otherFeatures : [],
       };
 
+      // Use agent properties endpoint with property base URL for single unit properties
+      const getAuthToken = () => {
+        const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+        return token ? `Bearer ${token}` : '';
+      };
+
       let response;
       if (values.id) {
-        // Update existing property - try builder endpoint first, fallback to agent
-        try {
-          response = await api.put(`/builder/properties/${values.id}/`, propertyData);
-        } catch (error) {
-          response = await api.put(`/agent/properties/${values.id}/`, propertyData);
-        }
+        // Update existing property - use agent endpoint with property base URL
+        response = await fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/${values.id}/`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': getAuthToken(),
+          },
+          body: JSON.stringify(propertyData),
+        });
       } else {
-        // Create new property - try builder endpoint first, fallback to agent
-        try {
-          response = await api.post('/builder/properties/', propertyData);
-        } catch (error) {
-          response = await api.post('/agent/properties/', propertyData);
-        }
+        // Create new property - use agent endpoint with property base URL
+        response = await fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': getAuthToken(),
+          },
+          body: JSON.stringify(propertyData),
+        });
       }
 
-      if (response) {
-        const action = values.id ? 'updated' : 'saved';
-        showToastMessage(`Property ${action} successfully`, 3000);
-        if (status === 'published') {
-          setShowPublishSuccess(true);
-        } else {
-          navigate('/builder/properties/listings');
-        }
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Failed to save property' }));
+        throw new Error(errorData.message || errorData.detail || 'Failed to save property');
+      }
+
+      const responseData = await response.json();
+      const action = values.id ? 'updated' : 'saved';
+      showToastMessage(`Property ${action} successfully`, 3000);
+      if (status === 'published') {
+        setShowPublishSuccess(true);
+      } else {
+        navigate('/builder/properties/listings');
       }
     } catch (error: any) {
       const action = values.id ? 'updating' : 'saving';
-      showToastMessage(error.response?.data?.message || `Error ${action} property`);
+      const errorMessage = error?.message || error?.response?.data?.message || `Error ${action} property`;
+      showToastMessage(errorMessage);
     } finally {
       setIsLoadingProperty(false);
     }
@@ -1201,13 +1218,29 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
           throw new Error('Not a multiple unit property');
         })
         .catch(() => {
-          // Not a multiple unit property, try single unit endpoints
-          console.log('Trying single unit property endpoints');
+          // Not a multiple unit property, use agent properties endpoint with property base URL
+          console.log('Fetching single unit property from agent endpoint');
           
-          // Try builder endpoint first, fallback to agent
-          api.get(`/builder/properties/${id}/`)
+          const getAuthToken = () => {
+            const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+            return token ? `Bearer ${token}` : '';
+          };
+
+          fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/${id}/`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': getAuthToken(),
+            },
+          })
             .then(res => {
-              const apiData = res.data?.data || res.data;
+              if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+              }
+              return res.json();
+            })
+            .then(data => {
+              const apiData = data?.data || data;
               if (apiData) {
                 const mappedData = mapApiToPropertyDetails(apiData);
                 setLocationData(mappedData.locationData);
@@ -1215,23 +1248,10 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
               }
               setIsLoadingProperty(false);
             })
-            .catch(() => {
-              // Fallback to agent endpoint
-              api.get(`/agent/properties/${id}/`)
-                .then(res => {
-                  const apiData = res.data?.data || res.data;
-                  if (apiData) {
-                    const mappedData = mapApiToPropertyDetails(apiData);
-                    setLocationData(mappedData.locationData);
-                    setPropertyInfoData(mappedData.propertyInfoData);
-                  }
-                  setIsLoadingProperty(false);
-                })
-                .catch(err => {
-                  console.error('Error fetching property details:', err);
-                  showToastMessage(err?.response?.data?.message || 'Failed to fetch property details');
-                  setIsLoadingProperty(false);
-                });
+            .catch(err => {
+              console.error('Error fetching property details:', err);
+              showToastMessage(err?.message || 'Failed to fetch property details');
+              setIsLoadingProperty(false);
             });
         });
     }

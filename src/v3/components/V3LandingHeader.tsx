@@ -13,6 +13,7 @@ import { useAuth, useAuthData } from '../../contexts/AuthContext';
 import V3SignupModal from './V3SignupModal';
 import V3AgentSignupModal from './V3AgentSignupModal';
 import { fetchCart } from '../../utils/api';
+import DarkModeToggle from '../../components/DarkModeToggle';
 
 const V3LandingHeader = () => {
     const { t, i18n } = useTranslation();
@@ -87,6 +88,7 @@ const V3LandingHeader = () => {
 
                         {/* Controls */}
                         <div className="flex items-center gap-3">
+                            <DarkModeToggle />
                             {/* Language/Country selector opens modal */}
                             <button
                                 onClick={() => {

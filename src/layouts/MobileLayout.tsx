@@ -91,7 +91,7 @@ const MobileLayout = () => {
       )} */}
 
       {/* Page Content */}
-      <div className="">
+      <div className="bg-white dark:bg-gray-900 transition-colors duration-200">
         <ScrollToTop />
         <AppRoutes />
       </div> 

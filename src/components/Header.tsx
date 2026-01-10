@@ -21,6 +21,7 @@ import goldMyListing from '../assets/images/gold-mylisting.svg';
 import goldMy3d from '../assets/images/gold-my3d.svg';
 import SignInPopover from './SignInPopover';
 import { fetchCart } from '../utils/api';
+import DarkModeToggle from './DarkModeToggle';
 
 function capitalize(str: string) {
   if (!str) return '';
@@ -125,7 +126,7 @@ const Header = () => {
     return (
       <Link
         to={path}
-        className={`${active ? `custom-vtour-gradient-btn  font-medium px-5 py-2 rounded-[7px] shadow-[4px_4px_12px_0_rgba(0,0,0,0.15)]` : inactiveStyle} font-medium text-sm ${active ? 'text-white' : (showAgentNav ? 'text-white' : 'text-black')}`}
+        className={`${active ? `custom-vtour-gradient-btn  font-medium px-5 py-2 rounded-[7px] shadow-[4px_4px_12px_0_rgba(0,0,0,0.15)]` : inactiveStyle} font-medium text-sm ${active ? 'text-white' : (showAgentNav ? 'text-white' : 'text-black dark:text-white')}`}
       >
         {label}
       </Link>
@@ -171,7 +172,7 @@ const Header = () => {
   };
 
   return (
-    <header className={`shadow-md fixed w-full top-0 z-50 p-4 flex justify-between items-center ${showAgentNav ? 'theme-teal-gradient-bg text-white' : 'bg-white'}`}>
+    <header className={`shadow-md fixed w-full top-0 z-50 p-4 flex justify-between items-center ${showAgentNav ? 'theme-teal-gradient-bg text-white' : 'bg-white dark:bg-gray-900'} dark:shadow-gray-800`}>
       {/* Left: Logo + Buy/Sell */}
       <div className="flex items-center space-x-10">
         <Link to="/">
@@ -191,13 +192,13 @@ const Header = () => {
                 </button>
                 {showDropdown && (
                   <div
-                    className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-lg z-20 border border-[#E5E7EB]"
+                    className="absolute left-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-2xl shadow-lg z-20 border border-[#E5E7EB] dark:border-gray-700"
                     onMouseEnter={handleMouseEnter}
                     onMouseLeave={handleMouseLeave}
                   >
                     <Link 
                       to={isBuilder ? "/builder/properties/listings" : "/agent/properties/listings"} 
-                      className="flex items-center gap-2 px-4 py-2 text-gray-900 hover:bg-gray-50 rounded-t-2xl" 
+                      className="flex items-center gap-2 px-4 py-2 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 rounded-t-2xl" 
                       style={{fontSize: '16px', fontWeight: 500}}
                       onClick={() => setShowDropdown(false)}
                     >
@@ -208,7 +209,7 @@ const Header = () => {
                     </Link>
                     <Link 
                       to={isBuilder ? "/builder/homes3d" : "/agent/homes3d"} 
-                      className="flex items-center gap-2 px-4 py-2 text-gray-900 hover:bg-gray-50 rounded-b-2xl" 
+                      className="flex items-center gap-2 px-4 py-2 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 rounded-b-2xl" 
                       style={{fontSize: '16px', fontWeight: 500}}
                       onClick={() => setShowDropdown(false)}
                     >
@@ -235,6 +236,7 @@ const Header = () => {
 
       {/* Right: Saved Homes + Help + Login/Profile */}
       <nav className="flex space-x-3 items-center">
+        <DarkModeToggle className="mr-2" />
         {isBuyer ? (
           <>
             {navLink('/saved', TRANSLATION_KEYS.navigation.savedHomes)}
@@ -269,17 +271,17 @@ const Header = () => {
         )}
       </nav>
       {modalView === 'agentSignUp' && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50">
           <WebAgentSignup onClose={() => setModalView(null)} onSwitchToLogin={() => setModalView('login')} onSwitchToBuyerSignUp={ () => setModalView('signup') } />
         </div>
       )}
       {modalView === 'signup' && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50">
           <WebSignup onClose={() => setModalView(null)} onSwitchToLogin={() => setModalView('login')} onSwitchToAgentSignUp={ () => setModalView('agentSignUp') } />
         </div>
       )}
       {modalView === 'login' && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50">
           <WebLogin
             onClose={() => setModalView(null)}
             onSwitchToSignup={() => setModalView('signup')}
