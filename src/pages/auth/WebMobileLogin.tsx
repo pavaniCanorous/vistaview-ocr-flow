@@ -6,6 +6,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { showGlobalToast } from '../../utils/toast';
 import { Check } from 'lucide-react';
 import useIsMobile from '../../hooks/useIsMobile';
+import realEstateIcon from '../../assets/images/v3.2/chatbot/realestate.svg';
+import builderIcon from '../../assets/images/v3.2/chatbot/product.svg';
+import vendorIcon from '../../assets/images/v3.2/chatbot/product.svg';
+import otherProfessionalsIcon from '../../assets/images/v3.2/chatbot/other.svg';
+import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
+import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
+import textChatIcon from '../../assets/images/v3.2/chatbot/text.svg';
 
 interface WebMobileLoginProps {
     onClose: () => void;
@@ -163,6 +170,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
     const [keepSignedIn, setKeepSignedIn] = useState(false);
     const [acceptTerms, setAcceptTerms] = useState(false);
     const [showProfessionalDropdown, setShowProfessionalDropdown] = useState(false);
+    const [showCardSelection, setShowCardSelection] = useState(true); // Show card selection first for professional login
     const [showOtp, setShowOtp] = useState(false);
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
     const [timer, setTimer] = useState(59);
@@ -195,6 +203,14 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
 
     const isProfessional = variant === 'professional' || variant === 'professionalSignup';
     const isProfessionalSignup = variant === 'professionalSignup';
+    const isProfessionalLogin = variant === 'professional';
+    
+    // For professional signup, don't show card selection
+    useEffect(() => {
+        if (isProfessionalSignup) {
+            setShowCardSelection(false);
+        }
+    }, [isProfessionalSignup]);
 
     // Timer countdown
     useEffect(() => {
@@ -602,6 +618,122 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
         }
     };
 
+    // Card selection screen for professional login
+    if (isProfessionalLogin && showCardSelection && !showOtp) {
+        const professionCards = [
+            {
+                id: 'agent',
+                title: 'Real Estate Agent',
+                userType: 'agent',
+                icon: realEstateIcon,
+            },
+            {
+                id: 'builder',
+                title: 'Builder',
+                userType: 'builder',
+                icon: builderIcon,
+            },
+            {
+                id: 'vendor',
+                title: 'Product Vendor',
+                userType: 'product_vendor',
+                icon: vendorIcon,
+            },
+            {
+                id: 'other',
+                title: 'Other Professionals',
+                userType: 'other_professionals',
+                icon: otherProfessionalsIcon,
+            }
+        ];
+
+        return (
+            <div className="bg-white rounded-lg shadow-lg px-8 py-8 max-w-md w-full relative max-h-[90vh] overflow-y-auto" style={{ minWidth: 480 }}>
+                <button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 text-gray-500 hover:text-gray-800"
+                    aria-label="Close"
+                    type="button"
+                >
+                    <span className="text-2xl">&times;</span>
+                </button>
+
+                <h2 className="text-[24px] md:text-[26px] font-bold text-black text-left mb-2">
+                    Hello, Login as professional
+                </h2>
+                <p className="text-left text-gray-600 mb-2 text-sm">
+                    Connect at ease with Vistaview as a seller
+                </p>
+                <p className="text-left text-xs text-gray-500 mb-4">
+                    Don't have an account ?{' '}
+                    {onSwitchToSignup && (
+                        <button
+                            type="button"
+                            onClick={onSwitchToSignup}
+                            className="font-semibold text-[#16634a] hover:underline bg-transparent border-none p-0 m-0 cursor-pointer"
+                        >
+                            Create a new account
+                        </button>
+                    )}
+                </p>
+
+                <div className="h-px bg-gray-200 mb-4" />
+
+                <div className="mb-1 text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">
+                    SIGN IN WITH MOBILE NUMBER
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                    {professionCards.map((card) => (
+                        <button
+                            key={card.id}
+                            type="button"
+                            onClick={() => {
+                                setProfessionalType(card.userType);
+                                setShowCardSelection(false);
+                            }}
+                            className="text-white rounded-lg p-3 flex flex-col items-center justify-center gap-2 hover:opacity-90 transition-opacity min-h-[90px]"
+                            style={{
+                                background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)',
+                            }}
+                        >
+                            <img src={card.icon} alt={card.title} className="w-8 h-8" />
+                            <span className="font-semibold text-sm text-center">{card.title}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <p className="text-xs text-gray-500 text-center mb-4">
+                    Go with below AI Agentic flow for ease of use
+                </p>
+
+                <div className="flex justify-center gap-4">
+                    <button
+                        type="button"
+                        className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                    >
+                        <img src={talkativeIcon} alt="Talkative" className="w-6 h-6" />
+                        <span className="text-xs font-semibold text-[#004236]">Talkative</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                    >
+                        <img src={interactiveIcon} alt="Interactive" className="w-6 h-6" />
+                        <span className="text-xs font-semibold text-[#004236]">Interactive</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                    >
+                        <img src={textChatIcon} alt="Text chat" className="w-6 h-6" />
+                        <span className="text-xs font-semibold text-[#004236]">Text chat</span>
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     if (showOtp) {
         return (
             <div className="bg-white rounded-lg shadow-lg px-8 py-8 max-w-md w-full relative max-h-[90vh] overflow-y-auto" style={{ minWidth: 480 }}>
@@ -737,6 +869,21 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
             <form onSubmit={handleSubmit}>
                 {isProfessional && (
                     <div className="mb-4">
+                        {isProfessionalLogin && professionalType && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowCardSelection(true);
+                                    setProfessionalType('');
+                                }}
+                                className="mb-2 text-xs text-[#16634a] hover:underline bg-transparent border-none p-0 m-0 cursor-pointer flex items-center gap-1"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                </svg>
+                                Back to selection
+                            </button>
+                        )}
                         <div className="relative">
                             <button
                                 type="button"
@@ -987,6 +1134,34 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                     {loading ? (isProfessionalSignup ? 'Creating account...' : 'Sending...') : (isProfessionalSignup ? 'Create account' : 'Sign in')}
                 </button>
             </form>
+
+            <p className="text-xs text-gray-500 text-center mt-6 mb-4">
+                Go with below AI Agentic flow for ease of use
+            </p>
+
+            <div className="flex justify-center gap-4">
+                <button
+                    type="button"
+                    className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                >
+                    <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
+                    <span className="text-xs font-semibold text-[#004236]">Talkative</span>
+                </button>
+                <button
+                    type="button"
+                    className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                >
+                    <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
+                    <span className="text-xs font-semibold text-[#004236]">Interactive</span>
+                </button>
+                <button
+                    type="button"
+                    className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                >
+                    <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />
+                    <span className="text-xs font-semibold text-[#004236]">Text chat</span>
+                </button>
+            </div>
         </div>
     );
 };

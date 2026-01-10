@@ -1,14 +1,15 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { FcGoogle } from 'react-icons/fc';
-import { FaApple, FaFacebook } from 'react-icons/fa';
 import OtpInput from 'react-otp-input';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { showGlobalToast } from '../../utils/toast';
 import { useAuth } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
+import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
+import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
+import textChatIcon from '../../assets/images/v3.2/chatbot/text.svg';
 
 interface Country {
   country: string;
@@ -565,34 +566,31 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="mt-6">
-            <div className="flex items-center gap-3 text-gray-500 text-xs">
-              <div className="flex-1 h-px bg-gray-200" />
-              <span>OR SIGN UP WITH</span>
-              <div className="flex-1 h-px bg-gray-200" />
-            </div>
-          </div>
+          <p className="text-xs text-gray-500 text-center mt-6 mb-4">
+            Go with below AI Agentic flow for ease of use
+          </p>
 
-          {/* Social auth */}
-          <div className="mt-4 flex items-center justify-center gap-4">
-            <button type="button" className="flex flex-col items-center justify-center gap-2 p-3 hover:opacity-80 transition">
-              <div className="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center bg-white">
-                <FcGoogle className="text-[24px]" />
-              </div>
-              <span className="text-sm text-gray-900">Google</span>
+          <div className="flex justify-center gap-4">
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Talkative</span>
             </button>
-            <button type="button" className="flex flex-col items-center justify-center gap-2 p-3 hover:opacity-80 transition">
-              <div className="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center bg-white">
-                <FaApple className="text-[20px] text-gray-900" />
-              </div>
-              <span className="text-sm text-gray-900">Apple</span>
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Interactive</span>
             </button>
-            <button type="button" className="flex flex-col items-center justify-center gap-2 p-3 hover:opacity-80 transition">
-              <div className="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center bg-white">
-                <FaFacebook className="text-[20px] text-[#1877F2]" />
-              </div>
-              <span className="text-sm text-gray-900">Facebook</span>
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Text chat</span>
             </button>
           </div>
         </div>

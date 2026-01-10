@@ -137,6 +137,65 @@ export const getAuthorizationHeader = (): string | undefined => {
   return bypass || undefined;
 };
 
+/**
+ * Upload PDF brochure
+ * @param {File} file - The PDF file to upload
+ * @param {function} onProgress - Optional callback function to track upload progress (receives percentage 0-100)
+ * @returns {Promise<any>} - The API response
+ */
+export const uploadPDFBrochure = async (
+  file: File,
+  onProgress?: (progress: number) => void
+): Promise<any> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  try {
+    const response = await propertyApi.post('/api/v1/common/pdf-brochure/upload/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      onUploadProgress: (progressEvent) => {
+        if (onProgress && progressEvent.total) {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          onProgress(percentCompleted);
+        }
+      },
+    });
+
+    if (response.data?.status_code === 200 || response.data?.status === true) {
+      if (onProgress) {
+        onProgress(100);
+      }
+      return response.data;
+    }
+    
+    throw new Error(response.data?.message || 'Failed to upload PDF brochure');
+  } catch (error: any) {
+    console.error('Error uploading PDF brochure:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch PDF brochure list
+ * @returns {Promise<any>} - The API response with brochures list
+ */
+export const fetchPDFBrochureList = async (): Promise<any> => {
+  try {
+    const response = await propertyApi.get('/api/v1/common/pdf-brochure/list/');
+
+    if (response.data?.status_code === 200 || response.data?.status === true) {
+      return response.data;
+    }
+    
+    throw new Error(response.data?.message || 'Failed to fetch PDF brochure list');
+  } catch (error: any) {
+    console.error('Error fetching PDF brochure list:', error);
+    throw error;
+  }
+};
+
 // Helper to refresh token
 let isRefreshing = false;
 let failedQueue: any[] = [];

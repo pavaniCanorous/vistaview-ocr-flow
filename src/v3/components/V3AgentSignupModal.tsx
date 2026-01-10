@@ -5,6 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { showGlobalToast } from '../../utils/toast';
 import { useAuth } from '../../contexts/AuthContext';
+import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
+import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
+import textChatIcon from '../../assets/images/v3.2/chatbot/text.svg';
 
 type Props = {
   isOpen: boolean;
@@ -440,6 +443,34 @@ const V3AgentSignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, o
               {loading ? 'Creating account...' : 'Create account'}
             </button>
           </form>
+
+          <p className="text-xs text-gray-500 text-center mt-6 mb-4">
+            Go with below AI Agentic flow for ease of use
+          </p>
+
+          <div className="flex justify-center gap-4">
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Talkative</span>
+            </button>
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Interactive</span>
+            </button>
+            <button
+              type="button"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />
+              <span className="text-xs font-semibold text-[#004236]">Text chat</span>
+            </button>
+          </div>
         </div>
         )}
       </div>

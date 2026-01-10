@@ -8,6 +8,9 @@ import { useChatbot } from '../contexts/ChatbotContext';
 import { useCart } from '../contexts/CartContext';
 import VoiceToVoiceModal from './VoiceToVoiceModal';
 import { sendToGeminiAI, searchProperties, transcribeAudio, extractPropertyQueryAI, AIPropertyExtraction } from '../utils/api';
+import api from '../utils/api';
+import { useAuth } from '../contexts/AuthContext';
+import { showGlobalToast } from '../utils/toast';
 import { 
   detectEcommerceIntent, 
   extractProductName, 
@@ -54,7 +57,50 @@ interface Message {
     paymentMethod?: string;
     orderDetails?: any;
   };
+  // Auth flow specific
+  authFlow?: {
+    type: 'login' | 'vendor-signup';
+    step?: string;
+    inputType?: 'mobile' | 'otp' | 'text' | 'number' | 'select';
+    options?: Array<{ label: string; value: string }>;
+  };
 }
+
+interface Country {
+  country: string;
+  country_code: string;
+  code: string;
+  phone_code: string;
+  flag_svg: string;
+  flag_png: string;
+}
+
+const FALLBACK_COUNTRIES: Country[] = [
+  {
+    country: 'United States',
+    country_code: 'us',
+    code: 'USA',
+    phone_code: '+1',
+    flag_svg: 'https://flagcdn.com/us.svg',
+    flag_png: 'https://flagcdn.com/w40/us.png',
+  },
+  {
+    country: 'India',
+    country_code: 'in',
+    code: 'IND',
+    phone_code: '+91',
+    flag_svg: 'https://flagcdn.com/in.svg',
+    flag_png: 'https://flagcdn.com/w40/in.png',
+  },
+  {
+    country: 'United Kingdom',
+    country_code: 'gb',
+    code: 'GBR',
+    phone_code: '+44',
+    flag_svg: 'https://flagcdn.com/gb.svg',
+    flag_png: 'https://flagcdn.com/w40/gb.png',
+  },
+];
 
 // Property Card Component (from MapSearch page)
 const PropertyCard: React.FC<{ property: any; onClick?: () => void }> = ({ property, onClick }) => {
@@ -258,6 +304,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
   const navigate = useNavigate();
   const { openVoiceModal, closeVoiceModal, isVoiceModalOpen } = useChatbot();
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, createOrder, verifyOTP } = useCart();
+  const { user, setUser, setIsLoggedIn } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputMessage, setInputMessage] = useState(initialMessage);
   const [isTyping, setIsTyping] = useState(false);
@@ -269,6 +316,40 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
     cartItems: [],
     otpAttempts: 0
   });
+  
+  // Auth flow states
+  const [loginFlowState, setLoginFlowState] = useState<{
+    active: boolean;
+    step: 'mobile' | 'otp' | 'complete';
+    mobile?: string;
+    countryCode?: string;
+    otp?: string;
+    otpTimer?: number;
+  }>({
+    active: false,
+    step: 'mobile'
+  });
+  
+  const [vendorSignupFlowState, setVendorSignupFlowState] = useState<{
+    active: boolean;
+    step: 'mobile' | 'otp' | 'business-name' | 'gst' | 'company-details' | 'service-locations' | 'contacts' | 'complete';
+    mobile?: string;
+    countryCode?: string;
+    otp?: string;
+    businessName?: string;
+    gstNumber?: string;
+    companyType?: string;
+    address?: string;
+    userId?: string;
+    otpTimer?: number;
+  }>({
+    active: false,
+    step: 'mobile'
+  });
+  
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(FALLBACK_COUNTRIES.find(c => c.country_code === 'in') || FALLBACK_COUNTRIES[0]);
+  const [countries] = useState<Country[]>(FALLBACK_COUNTRIES);
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -297,7 +378,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
           // Fallback to welcome message
           setMessages([{
             id: '1',
-            text: 'Hello! I\'m VistaView AI, your comprehensive *real estate and home solutions assistant*. I can help you with:\n\n• *Real Estate* - Find properties, locations, prices, and features\n• *Products* - Browse furniture, appliances, flooring, and home items\n• *Warranty* - Information about product warranties and guarantees\n• *Insurance* - Product protection and insurance options\n\nHow can I assist you today?',
+            text: 'Hello! I\'m VistaView AI, your comprehensive *real estate and home solutions assistant*. I can help you with:\n\n• *Real Estate* - Find properties, locations, prices, and features\n• *Products* - Browse furniture, appliances, flooring, and home items\n• *Warranty* - Information about product warranties and guarantees\n• *Insurance* - Product protection and insurance options\n• *Login & Signup* - Help with login or vendor signup\n\nHow can I assist you today?',
             isUser: false,
             timestamp: new Date()
           }]);
@@ -320,6 +401,10 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
           shownIdsRef.current = new Set(arr);
         }
       } catch {}
+    } else {
+      // Reset auth flows when modal closes
+      setLoginFlowState({ active: false, step: 'mobile' });
+      setVendorSignupFlowState({ active: false, step: 'mobile' });
     }
   }, [isOpen]);
 
@@ -985,6 +1070,386 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Detect login intent
+  const detectLoginIntent = (message: string): boolean => {
+    const lower = message.toLowerCase();
+    return /(?:help me|i want|i need|assist me|guide me).*(?:login|sign in|log in)/i.test(lower) ||
+           /(?:login|sign in|log in)/i.test(lower) && /(?:help|assist|guide)/i.test(lower);
+  };
+
+  // Detect vendor signup intent
+  const detectVendorSignupIntent = (message: string): boolean => {
+    const lower = message.toLowerCase();
+    return /(?:help me|i want|i need|assist me|guide me).*(?:sign up|signup|register).*(?:vendor|builder)/i.test(lower) ||
+           /(?:vendor|builder).*(?:sign up|signup|register)/i.test(lower) && /(?:help|assist|guide)/i.test(lower);
+  };
+
+  // Handle login flow
+  const handleLoginFlow = async (userInput: string) => {
+    if (loginFlowState.step === 'mobile') {
+      // Extract mobile number from input
+      const mobileMatch = userInput.match(/\b\d{10,15}\b/);
+      const mobile = mobileMatch ? mobileMatch[0] : userInput.trim().replace(/\D/g, '');
+      
+      if (!mobile || mobile.length < 10) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'Please provide a valid mobile number (at least 10 digits).',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'login', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        return;
+      }
+
+      setLoginFlowState(prev => ({ ...prev, mobile, countryCode: selectedCountry?.phone_code || '+91' }));
+      
+      try {
+        setIsTyping(true);
+        const response = await api.post('/common/otp/send/', {
+          user_type: 'buyer',
+          country_code: selectedCountry?.phone_code || '+91',
+          mobile_number: mobile,
+          flag: 'login',
+        });
+
+        if (response.data?.status_code === 200) {
+          setLoginFlowState(prev => ({ ...prev, step: 'otp', otpTimer: 59 }));
+          const otpMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: `✅ OTP sent to your mobile number ${selectedCountry?.phone_code || '+91'} ${mobile}.\n\nPlease enter the 6-digit OTP you received:`,
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'login', step: 'otp', inputType: 'otp' }
+          };
+          setMessages(prev => [...prev, otpMsg]);
+          
+          // Start OTP timer
+          const timerInterval = setInterval(() => {
+            setLoginFlowState(prev => {
+              if (prev.otpTimer && prev.otpTimer > 0) {
+                return { ...prev, otpTimer: prev.otpTimer - 1 };
+              }
+              clearInterval(timerInterval);
+              return prev;
+            });
+          }, 1000);
+        } else {
+          const errorMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: response.data?.message || 'Failed to send OTP. Please try again.',
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'login', step: 'mobile', inputType: 'mobile' }
+          };
+          setMessages(prev => [...prev, errorMsg]);
+        }
+      } catch (error: any) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: error?.response?.data?.message || 'Failed to send OTP. Please try again.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'login', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+      } finally {
+        setIsTyping(false);
+      }
+    } else if (loginFlowState.step === 'otp') {
+      // Extract OTP from input
+      const otpMatch = userInput.match(/\b\d{6}\b/);
+      const otp = otpMatch ? otpMatch[0] : userInput.trim().replace(/\D/g, '').slice(0, 6);
+      
+      if (!otp || otp.length !== 6) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'Please enter a valid 6-digit OTP.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'login', step: 'otp', inputType: 'otp' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        return;
+      }
+
+      try {
+        setIsTyping(true);
+        const verifyResponse = await api.post('/common/otp/validate/', {
+          user_type: 'buyer',
+          otp: otp,
+          country_code: loginFlowState.countryCode,
+          mobile_number: loginFlowState.mobile,
+          flag: 'login',
+        });
+
+        if (verifyResponse.data?.status_code === 200 && verifyResponse.data?.status) {
+          const authData = verifyResponse.data?.data;
+          if (authData) {
+            try {
+              setUser(authData);
+              setIsLoggedIn(true);
+              localStorage.setItem('authentication', JSON.stringify(authData));
+              localStorage.setItem('isLoggedIn', 'true');
+              if (authData.access_token) {
+                localStorage.setItem('access_token', authData.access_token);
+              }
+              if (authData.refresh_token) {
+                localStorage.setItem('refresh_token', authData.refresh_token);
+              }
+              if (authData.country_code) {
+                localStorage.setItem('selectedCountryCode', authData.country_code);
+                sessionStorage.setItem('selectedCountryCode', authData.country_code);
+              }
+              localStorage.setItem('has_active_subscription', JSON.stringify(!!authData.has_active_subscription));
+            } catch {}
+          }
+          
+          setLoginFlowState({ active: false, step: 'mobile' });
+          const successMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: '✅ **Login successful!** Welcome back! You can now access all features.',
+            isUser: false,
+            timestamp: new Date()
+          };
+          setMessages(prev => [...prev, successMsg]);
+        } else {
+          const errorMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: verifyResponse.data?.message || 'Invalid OTP. Please try again.',
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'login', step: 'otp', inputType: 'otp' }
+          };
+          setMessages(prev => [...prev, errorMsg]);
+        }
+      } catch (error: any) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: error?.response?.data?.message || 'Failed to verify OTP. Please try again.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'login', step: 'otp', inputType: 'otp' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+      } finally {
+        setIsTyping(false);
+      }
+    }
+  };
+
+  // Handle vendor signup flow
+  const handleVendorSignupFlow = async (userInput: string) => {
+    if (vendorSignupFlowState.step === 'mobile') {
+      const mobileMatch = userInput.match(/\b\d{10,15}\b/);
+      const mobile = mobileMatch ? mobileMatch[0] : userInput.trim().replace(/\D/g, '');
+      
+      if (!mobile || mobile.length < 10) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'Please provide a valid mobile number (at least 10 digits).',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        return;
+      }
+
+      setVendorSignupFlowState(prev => ({ ...prev, mobile, countryCode: selectedCountry?.phone_code || '+91' }));
+      
+      try {
+        setIsTyping(true);
+        const signupResp = await api.post('/common/agent/signup/', {
+          user_type: 'builder',
+          country_code: selectedCountry?.phone_code || '+91',
+          mobile_number: mobile,
+        });
+
+        if (signupResp.data?.status_code === 200) {
+          const respData = signupResp.data?.data || signupResp.data;
+          const createdUserId = respData?.user_id || respData?.id || undefined;
+          setVendorSignupFlowState(prev => ({ 
+            ...prev, 
+            step: 'otp', 
+            userId: createdUserId,
+            otpTimer: 59 
+          }));
+          
+          const otpMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: `✅ Account created! OTP sent to ${selectedCountry?.phone_code || '+91'} ${mobile}.\n\nPlease enter the 6-digit OTP to verify your account:`,
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'vendor-signup', step: 'otp', inputType: 'otp' }
+          };
+          setMessages(prev => [...prev, otpMsg]);
+          
+          // Start OTP timer
+          const timerInterval = setInterval(() => {
+            setVendorSignupFlowState(prev => {
+              if (prev.otpTimer && prev.otpTimer > 0) {
+                return { ...prev, otpTimer: prev.otpTimer - 1 };
+              }
+              clearInterval(timerInterval);
+              return prev;
+            });
+          }, 1000);
+        } else {
+          const errorMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: signupResp.data?.message || 'Signup failed. Please try again.',
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'vendor-signup', step: 'mobile', inputType: 'mobile' }
+          };
+          setMessages(prev => [...prev, errorMsg]);
+        }
+      } catch (error: any) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: error?.response?.data?.message || 'Signup failed. Please try again.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+      } finally {
+        setIsTyping(false);
+      }
+    } else if (vendorSignupFlowState.step === 'otp') {
+      const otpMatch = userInput.match(/\b\d{6}\b/);
+      const otp = otpMatch ? otpMatch[0] : userInput.trim().replace(/\D/g, '').slice(0, 6);
+      
+      if (!otp || otp.length !== 6) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'Please enter a valid 6-digit OTP.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'otp', inputType: 'otp' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        return;
+      }
+
+      try {
+        setIsTyping(true);
+        const verifyResponse = await api.post('/common/otp/validate/', {
+          user_type: 'builder',
+          otp: otp,
+          country_code: vendorSignupFlowState.countryCode,
+          mobile_number: vendorSignupFlowState.mobile,
+        });
+
+        if (verifyResponse.data?.status_code === 200) {
+          const authData = verifyResponse.data?.data;
+          if (authData) {
+            try {
+              setUser(authData);
+              setIsLoggedIn(true);
+              localStorage.setItem('authentication', JSON.stringify(authData));
+              localStorage.setItem('isLoggedIn', 'true');
+              if (authData.access_token) {
+                localStorage.setItem('access_token', authData.access_token);
+              }
+              if (authData.refresh_token) {
+                localStorage.setItem('refresh_token', authData.refresh_token);
+              }
+              if (authData.country_code) {
+                localStorage.setItem('selectedCountryCode', authData.country_code);
+                sessionStorage.setItem('selectedCountryCode', authData.country_code);
+              }
+              localStorage.setItem('has_active_subscription', JSON.stringify(!!authData.has_active_subscription));
+            } catch {}
+          }
+          
+          setVendorSignupFlowState(prev => ({ ...prev, step: 'business-name' }));
+          const nextMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: '✅ **Account verified successfully!**\n\nNow let\'s set up your vendor profile. Please provide your **Business Name**:',
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'vendor-signup', step: 'business-name', inputType: 'text' }
+          };
+          setMessages(prev => [...prev, nextMsg]);
+        } else {
+          const errorMsg: Message = {
+            id: (Date.now() + 1).toString(),
+            text: verifyResponse.data?.message || 'Invalid OTP. Please try again.',
+            isUser: false,
+            timestamp: new Date(),
+            authFlow: { type: 'vendor-signup', step: 'otp', inputType: 'otp' }
+          };
+          setMessages(prev => [...prev, errorMsg]);
+        }
+      } catch (error: any) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: error?.response?.data?.message || 'Failed to verify OTP. Please try again.',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'otp', inputType: 'otp' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+      } finally {
+        setIsTyping(false);
+      }
+    } else if (vendorSignupFlowState.step === 'business-name') {
+      const businessName = userInput.trim();
+      if (!businessName || businessName.length < 2) {
+        const errorMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'Please provide a valid business name (at least 2 characters).',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'business-name', inputType: 'text' }
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        return;
+      }
+
+      setVendorSignupFlowState(prev => ({ ...prev, businessName, step: 'gst' }));
+      const nextMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        text: `Great! Business name: **${businessName}**\n\nNow, please provide your **GST/TIN Number** (or type "skip" if you don't have one):`,
+        isUser: false,
+        timestamp: new Date(),
+        authFlow: { type: 'vendor-signup', step: 'gst', inputType: 'text' }
+      };
+      setMessages(prev => [...prev, nextMsg]);
+    } else if (vendorSignupFlowState.step === 'gst') {
+      const gstNumber = userInput.trim().toLowerCase() === 'skip' ? '' : userInput.trim();
+      
+      // Save business name and GST to localStorage for builder onboarding
+      if (vendorSignupFlowState.businessName) {
+        localStorage.setItem('builderOnboarding_businessName', vendorSignupFlowState.businessName);
+      }
+      if (gstNumber) {
+        localStorage.setItem('builderOnboarding_gstNumber', gstNumber);
+      }
+      
+      setVendorSignupFlowState(prev => ({ ...prev, gstNumber, step: 'complete' }));
+      
+      const completeMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        text: `✅ **Vendor signup completed!**\n\nYour account has been set up successfully. I'll now redirect you to complete your vendor profile setup where you can add more details like company address, service locations, and contact persons.`,
+        isUser: false,
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, completeMsg]);
+      
+      // Navigate to builder onboarding after a short delay
+      setTimeout(() => {
+        onClose();
+        navigate('/builder/onboarding');
+      }, 2000);
+      
+      setVendorSignupFlowState({ active: false, step: 'mobile' });
+    }
+  };
+
   const adjustTextareaHeight = () => {
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
@@ -1315,6 +1780,48 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
     abortControllerRef.current = abortController;
 
     try {
+      // Check if we're in an active auth flow
+      if (loginFlowState.active) {
+        await handleLoginFlow(currentMessage);
+        setIsTyping(false);
+        return;
+      }
+      
+      if (vendorSignupFlowState.active) {
+        await handleVendorSignupFlow(currentMessage);
+        setIsTyping(false);
+        return;
+      }
+
+      // Detect login intent
+      if (detectLoginIntent(currentMessage)) {
+        setLoginFlowState({ active: true, step: 'mobile' });
+        const welcomeMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'I\'ll help you login! Please provide your **mobile number**:',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'login', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, welcomeMsg]);
+        setIsTyping(false);
+        return;
+      }
+
+      // Detect vendor signup intent
+      if (detectVendorSignupIntent(currentMessage)) {
+        setVendorSignupFlowState({ active: true, step: 'mobile' });
+        const welcomeMsg: Message = {
+          id: (Date.now() + 1).toString(),
+          text: 'I\'ll help you sign up as a vendor! Let\'s start by getting your **mobile number**:',
+          isUser: false,
+          timestamp: new Date(),
+          authFlow: { type: 'vendor-signup', step: 'mobile', inputType: 'mobile' }
+        };
+        setMessages(prev => [...prev, welcomeMsg]);
+        setIsTyping(false);
+        return;
+      }
       // Quick path: if explicitly asking about warranty/insurance, answer with plan cards immediately
       const mentionsWarrantyOrInsurance = /(warranty|insurance)/i.test(currentMessage);
 

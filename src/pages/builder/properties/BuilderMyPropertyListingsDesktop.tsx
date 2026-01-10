@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, Plus, Search, X, ChevronDown, Edit2, Share2 } from 'lucide-react';
 import api from '../../../utils/api';
+import { uploadPDFBrochure } from '../../../utils/api';
+import { showGlobalToast } from '../../../utils/toast';
 import ShareButton from '../../../components/ShareButton';
 import EditIcon from '../../../assets/images/edit-icon.svg';
 import Slider from '@mui/material/Slider';
@@ -37,7 +39,10 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [republishLoadingId, setRepublishLoadingId] = useState<string | null>(null);
+  const [uploadingBrochure, setUploadingBrochure] = useState(false);
+  const [pdfRefreshTrigger, setPdfRefreshTrigger] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api.post('/common/master/list/', { tables: ['propertytype'] })
@@ -683,11 +688,72 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
           <div style={{ width: 320, height: 40, visibility: 'hidden' }}></div>
           <h1 className="text-[30px] font-light text-[#222] text-center">My Property Listings</h1>
           <div className="flex items-center gap-3" style={{ width: 320, justifyContent: 'flex-end' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                
+                // Validate file type
+                if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                  showGlobalToast('Please select a PDF file', 3000);
+                  return;
+                }
+                
+                // Validate file size (e.g., 50MB max)
+                const maxSize = 50 * 1024 * 1024; // 50MB
+                if (file.size > maxSize) {
+                  showGlobalToast('File size exceeds 50MB limit', 3000);
+                  return;
+                }
+                
+                try {
+                  setUploadingBrochure(true);
+                  const response = await uploadPDFBrochure(file);
+                  
+                  if (response?.status_code === 200 || response?.status === true) {
+                    showGlobalToast('PDF brochure uploaded successfully!', 3000);
+                    // Switch to Project PDFs tab
+                    setActiveTab(1);
+                    // Trigger refresh of PDF list
+                    setPdfRefreshTrigger(prev => prev + 1);
+                    // Reset file input
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = '';
+                    }
+                  } else {
+                    showGlobalToast(response?.message || 'Failed to upload PDF brochure', 3000);
+                  }
+                } catch (error: any) {
+                  console.error('Error uploading PDF brochure:', error);
+                  showGlobalToast(error?.message || 'Failed to upload PDF brochure', 3000);
+                } finally {
+                  setUploadingBrochure(false);
+                }
+              }}
+            />
             <button
-              className="flex items-center gap-2 px-4 py-2 border border-[#E5E7EB] rounded-lg text-[#222] text-sm font-normal hover:bg-gray-50 whitespace-nowrap"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingBrochure}
+              className="flex items-center gap-2 px-4 py-2 border border-[#E5E7EB] rounded-lg text-[#222] text-sm font-normal hover:bg-gray-50 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Upload size={18} />
-              <span>Upload Brochure</span>
+              {uploadingBrochure ? (
+                <>
+                  <svg className="animate-spin h-4 w-4 text-[#222]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                  </svg>
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Upload size={18} />
+                  <span>Upload Brochure</span>
+                </>
+              )}
             </button>
             <button
               onClick={() => navigate('/builder/properties/add')}
@@ -789,7 +855,7 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
             )}
           </div>
         ) : (
-          <ProjectPDFs />
+          <ProjectPDFs key={activeTab} refreshTrigger={pdfRefreshTrigger} />
         )}
       </div>
     </div>

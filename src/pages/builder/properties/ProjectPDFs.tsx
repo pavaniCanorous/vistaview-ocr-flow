@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
+import { fetchPDFBrochureList } from '../../../utils/api';
+import { showGlobalToast } from '../../../utils/toast';
 
 interface ProjectPDF {
   id: string;
@@ -15,38 +17,107 @@ interface ProjectPDF {
   pdfUrl?: string;
 }
 
-// Mock data - replace with API call
-const mockPDFs: ProjectPDF[] = [
-  {
-    id: '1',
-    title: 'Skyven Kokapet - MSR- May 2025',
-    propertyType: 'Multiple Units',
-    unitType: 'Apartment Type',
-    fileSize: '5:30 MB',
-    totalPages: 19,
-    thumbnailUrl: '/placeholder-thumbnail-1.jpg',
-    progress: 50,
-    status: 'in-progress',
-    uploadedDate: '22 Dec, 2025',
-  },
-  {
-    id: '2',
-    title: 'Moonglade Manchirevula - June...',
-    propertyType: 'Multiple Units',
-    unitType: 'Apartment Type',
-    fileSize: '9:30 MB',
-    totalPages: 32,
-    thumbnailUrl: '/placeholder-thumbnail-2.jpg',
-    progress: 50,
-    status: 'in-progress',
-    uploadedDate: '22 Dec, 2025',
-  },
-];
+// Helper function to format file size (convert to MB for display)
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 MB';
+  const k = 1024;
+  // Convert bytes to MB
+  const mb = bytes / (k * k);
+  // If less than 1 MB, show in KB
+  if (mb < 1) {
+    const kb = bytes / k;
+    return Math.round(kb * 100) / 100 + ' KB';
+  }
+  // Show in MB with 2 decimal places
+  return Math.round(mb * 100) / 100 + ' MB';
+};
 
-const ProjectPDFs: React.FC = () => {
-  const [pdfs, setPdfs] = useState<ProjectPDF[]>(mockPDFs);
+// Helper function to format date
+const formatDate = (dateString: string): string => {
+  try {
+    const date = new Date(dateString);
+    const day = date.getDate();
+    const month = date.toLocaleString('default', { month: 'short' });
+    const year = date.getFullYear();
+    return `${day} ${month}, ${year}`;
+  } catch {
+    return dateString;
+  }
+};
 
-  // Simulate progress updates for in-progress items
+// Map API response to ProjectPDF interface
+const mapBrochureToProjectPDF = (brochure: any): ProjectPDF => {
+  // Determine status based on API response
+  let status: 'in-progress' | 'completed' | 'failed' = 'completed';
+  if (brochure.status === 'active' || brochure.status === 'processing') {
+    status = 'in-progress';
+  } else if (brochure.status === 'failed' || brochure.status === 'error') {
+    status = 'failed';
+  }
+  
+  // Extract name without extension for title
+  const nameWithoutExt = brochure.name?.replace(/\.pdf$/i, '') || 'Untitled PDF';
+  
+  return {
+    id: brochure.id || '',
+    title: nameWithoutExt,
+    propertyType: 'Multiple Units', // Default or extract from API if available
+    unitType: 'Apartment Type', // Default or extract from API if available
+    fileSize: formatFileSize(brochure.file_size || 0),
+    totalPages: brochure.total_pages || 0,
+    thumbnailUrl: brochure.thumbnail_url || brochure.file_url || 'data:image/svg+xml,%3Csvg width="128" height="128" xmlns="http://www.w3.org/2000/svg"%3E%3Crect width="128" height="128" fill="%23f3f4f6"/%3E%3Ctext x="50%25" y="50%25" font-family="Arial" font-size="14" fill="%239ca3af" text-anchor="middle" dy=".3em"%3EPDF%3C/text%3E%3C/svg%3E',
+    progress: status === 'in-progress' ? 50 : status === 'completed' ? 100 : 0,
+    status: status,
+    uploadedDate: formatDate(brochure.created_at || new Date().toISOString()),
+    pdfUrl: brochure.file_url,
+  };
+};
+
+interface ProjectPDFsProps {
+  refreshTrigger?: number;
+  onRefreshComplete?: () => void;
+}
+
+const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComplete }) => {
+  const [pdfs, setPdfs] = useState<ProjectPDF[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch PDF brochures from API
+  const loadBrochures = React.useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await fetchPDFBrochureList();
+      
+      if (response?.status_code === 200 || response?.status === true) {
+        const brochures = response?.data?.brochures || [];
+        const mappedPDFs = brochures.map(mapBrochureToProjectPDF);
+        setPdfs(mappedPDFs);
+      } else {
+        showGlobalToast(response?.message || 'Failed to load PDF brochures', 3000);
+        setPdfs([]);
+      }
+    } catch (error: any) {
+      console.error('Error loading PDF brochures:', error);
+      showGlobalToast(error?.message || 'Failed to load PDF brochures', 3000);
+      setPdfs([]);
+    } finally {
+      setLoading(false);
+      if (onRefreshComplete) {
+        onRefreshComplete();
+      }
+    }
+  }, [onRefreshComplete]);
+
+  useEffect(() => {
+    loadBrochures();
+  }, [refreshTrigger, loadBrochures]);
+
+  // Expose refresh function via ref (for parent component to call)
+  React.useImperativeHandle(React.useRef(), () => ({
+    refresh: loadBrochures
+  }));
+
+  // Simulate progress updates for in-progress items (only for visual effect)
   useEffect(() => {
     const interval = setInterval(() => {
       setPdfs(prevPdfs =>
@@ -56,7 +127,8 @@ const ProjectPDFs: React.FC = () => {
             return {
               ...pdf,
               progress: newProgress,
-              status: newProgress >= 100 ? 'completed' : 'in-progress',
+              // Keep status as in-progress for visual effect, actual status comes from API
+              status: 'in-progress',
             };
           }
           return pdf;
@@ -76,14 +148,15 @@ const ProjectPDFs: React.FC = () => {
     }
   };
 
-  const formatFileSize = (size: string) => {
-    return size;
-  };
-
   return (
     <div className="w-full px-6 md:px-8 py-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        {pdfs.map((pdf) => (
+        {loading && (
+          <div className="text-center py-12 text-gray-500">
+            <p className="text-lg mb-2">Loading PDFs...</p>
+          </div>
+        )}
+        {!loading && pdfs.map((pdf) => (
           <div
             key={pdf.id}
             className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow"
@@ -126,7 +199,7 @@ const ProjectPDFs: React.FC = () => {
 
                 {/* File Info */}
                 <div className="text-sm text-gray-500">
-                  PDF file size: {formatFileSize(pdf.fileSize)} | Total pages: {pdf.totalPages}
+                  PDF file size: {pdf.fileSize} | Total pages: {pdf.totalPages}
                 </div>
 
                 {/* Progress Section */}
@@ -237,7 +310,7 @@ const ProjectPDFs: React.FC = () => {
           </div>
         ))}
 
-        {pdfs.length === 0 && (
+        {!loading && pdfs.length === 0 && (
           <div className="text-center py-12 text-gray-500">
             <p className="text-lg mb-2">No PDFs uploaded yet</p>
             <p className="text-sm">Upload your first project PDF to get started</p>
