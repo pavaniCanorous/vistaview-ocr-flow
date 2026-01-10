@@ -32,6 +32,7 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
   const [propertyTypeOptions, setPropertyTypeOptions] = useState<{id: string, value: string}[]>([]);
   const [properties, setProperties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -46,51 +47,92 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
       .catch(() => setPropertyTypeOptions([]));
   }, []);
 
+  // Fetch properties function
+  const fetchProperties = (pageNum: number = 1, showLoading: boolean = true): Promise<void> => {
+    if (showLoading) {
+      setLoading(true);
+    }
+    setError(null);
+    if (pageNum === 1) {
+      setPage(1);
+      setHasMore(true);
+    }
+    const payload: any = { page: pageNum };
+    if (searchInput) payload.search = searchInput;
+    if (locationFilter) payload.location = locationFilter;
+    
+    // Use property service base URL
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+    const authHeader = token ? `Bearer ${token}` : '';
+    
+    return fetch(`${PROPERTY_API_BASE_URL}/api/v1/builder/properties/list/?page=${pageNum}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { Authorization: authHeader } : {}),
+      },
+      body: JSON.stringify(payload),
+    })
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then(data => {
+        if (pageNum === 1) {
+          setProperties(data.data?.results || data.data || data.results || []);
+        } else {
+          setProperties(prev => [...prev, ...(data.data?.results || data.data || data.results || [])]);
+        }
+        setHasMore(!!data.data?.next || !!data.next);
+        setError(null);
+      })
+      .catch((err) => {
+        // Fallback to agent endpoint if builder endpoint doesn't exist
+        return fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/list/?page=${pageNum}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authHeader ? { Authorization: authHeader } : {}),
+          },
+          body: JSON.stringify(payload),
+        })
+          .then(res => {
+            if (!res.ok) {
+              throw new Error(`HTTP error! status: ${res.status}`);
+            }
+            return res.json();
+          })
+          .then(data => {
+            if (pageNum === 1) {
+              setProperties(data.data?.results || data.data || data.results || []);
+            } else {
+              setProperties(prev => [...prev, ...(data.data?.results || data.data || data.results || [])]);
+            }
+            setHasMore(!!data.data?.next || !!data.next);
+            setError(null);
+          })
+          .catch((fallbackErr) => {
+            console.error('Error fetching properties:', fallbackErr);
+            if (pageNum === 1) {
+              setError(fallbackErr?.message || 'Failed to load properties. Please try again later.');
+              setProperties([]);
+            }
+            throw fallbackErr;
+          });
+      })
+      .finally(() => {
+        if (showLoading) {
+          setLoading(false);
+        }
+      });
+  };
+
   // Fetch properties
   useEffect(() => {
     const handler = setTimeout(() => {
-      setLoading(true);
-      setPage(1);
-      setHasMore(true);
-      const payload: any = { page: 1 };
-      if (searchInput) payload.search = searchInput;
-      if (locationFilter) payload.location = locationFilter;
-      
-      // Use property service base URL
-      const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-      const authHeader = token ? `Bearer ${token}` : '';
-      
-      fetch(`${PROPERTY_API_BASE_URL}/api/v1/builder/properties/list/?page=1`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authHeader ? { Authorization: authHeader } : {}),
-        },
-        body: JSON.stringify(payload),
-      })
-        .then(res => res.json())
-        .then(data => {
-          setProperties(data.data?.results || data.data || data.results || []);
-          setHasMore(!!data.data?.next || !!data.next);
-        })
-        .catch(() => {
-          // Fallback to agent endpoint if builder endpoint doesn't exist
-          fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/list/?page=1`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(authHeader ? { Authorization: authHeader } : {}),
-            },
-            body: JSON.stringify(payload),
-          })
-            .then(res => res.json())
-            .then(data => {
-              setProperties(data.data?.results || data.data || data.results || []);
-              setHasMore(!!data.data?.next || !!data.next);
-            })
-            .catch(() => setProperties([]));
-        })
-        .finally(() => setLoading(false));
+      fetchProperties(1, true);
     }, searchInput ? 400 : 0);
     return () => clearTimeout(handler);
   }, [activeTab, searchInput, locationFilter]);
@@ -110,44 +152,14 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
   const loadMore = () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
-    const payload: any = { page: page + 1 };
-    if (searchInput) payload.search = searchInput;
-    if (locationFilter) payload.location = locationFilter;
-    
-    // Use property service base URL
-    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-    const authHeader = token ? `Bearer ${token}` : '';
-    
-    fetch(`${PROPERTY_API_BASE_URL}/api/v1/builder/properties/list/?page=${page + 1}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { Authorization: authHeader } : {}),
-      },
-      body: JSON.stringify(payload),
-    })
-      .then(res => res.json())
-      .then(data => {
-        setProperties(prev => [...prev, ...(data.data?.results || data.data || data.results || [])]);
-        setPage(prev => prev + 1);
-        setHasMore(!!data.data?.next || !!data.next);
+    const nextPage = page + 1;
+    fetchProperties(nextPage, false)
+      .then(() => {
+        setPage(nextPage);
       })
-      .catch(() => {
-        fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/list/?page=${page + 1}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authHeader ? { Authorization: authHeader } : {}),
-          },
-          body: JSON.stringify(payload),
-        })
-          .then(res => res.json())
-          .then(data => {
-            setProperties(prev => [...prev, ...(data.data?.results || data.data || data.results || [])]);
-            setPage(prev => prev + 1);
-            setHasMore(!!data.data?.next || !!data.next);
-          })
-          .catch(() => {});
+      .catch((err) => {
+        console.error('Error loading more properties:', err);
+        // Don't set error state for loadMore failures, just stop loading
       })
       .finally(() => setLoadingMore(false));
   };
@@ -168,6 +180,7 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
 
   const applyFilters = () => {
     setLoading(true);
+    setError(null);
     const propertyTypeIds = propertyTypeOptions
       .filter(opt => propertyTypes.includes(opt.value))
       .map(opt => opt.id);
@@ -200,9 +213,15 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
       },
       body: JSON.stringify(payload),
     })
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        return res.json();
+      })
       .then(data => {
         setProperties(data.data?.results || data.data || data.results || []);
+        setError(null);
       })
       .catch(() => {
         fetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/list/?page=1`, {
@@ -213,11 +232,21 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
           },
           body: JSON.stringify(payload),
         })
-          .then(res => res.json())
+          .then(res => {
+            if (!res.ok) {
+              throw new Error(`HTTP error! status: ${res.status}`);
+            }
+            return res.json();
+          })
           .then(data => {
             setProperties(data.data?.results || data.data || data.results || []);
+            setError(null);
           })
-          .catch(() => setProperties([]));
+          .catch((err) => {
+            console.error('Error applying filters:', err);
+            setError(err?.message || 'Failed to load properties. Please try again later.');
+            setProperties([]);
+          });
       })
       .finally(() => setLoading(false));
   };

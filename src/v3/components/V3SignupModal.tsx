@@ -94,7 +94,18 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
   const { user, setUser, setIsLoggedIn } = useAuth();
 
   const [countries, setCountries] = React.useState<Country[]>(FALLBACK_COUNTRIES);
-  const [selectedCountry, setSelectedCountry] = React.useState<Country | null>(FALLBACK_COUNTRIES[0] || null);
+  // Find India in the countries list, default to first country if not found
+  const getDefaultCountry = () => {
+    const india = FALLBACK_COUNTRIES.find(c => c.country_code === 'in' || c.phone_code === '+91');
+    // Check if there's a stored country from vendor onboarding
+    const storedCountryCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+    if (storedCountryCode) {
+      const storedCountry = FALLBACK_COUNTRIES.find(c => c.phone_code === storedCountryCode || c.country_code === storedCountryCode);
+      if (storedCountry) return storedCountry;
+    }
+    return india || FALLBACK_COUNTRIES[0] || null;
+  };
+  const [selectedCountry, setSelectedCountry] = React.useState<Country | null>(getDefaultCountry());
   const [showCountryDropdown, setShowCountryDropdown] = React.useState(false);
   const countryTriggerRef = React.useRef<HTMLDivElement | null>(null);
   const countryDropdownRef = React.useRef<HTMLDivElement | null>(null);
@@ -111,7 +122,20 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
         const cleaned = Array.isArray(apiData) ? apiData : [];
         if (!cancelled && cleaned.length) {
           setCountries(cleaned);
-          if (!selectedCountry) {
+          // Check for stored country from vendor onboarding
+          const storedCountryCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+          if (storedCountryCode) {
+            const storedCountry = cleaned.find(c => c.phone_code === storedCountryCode || c.country_code === storedCountryCode);
+            if (storedCountry) {
+              setSelectedCountry(storedCountry);
+              return;
+            }
+          }
+          // Default to India if available, otherwise first country
+          const india = cleaned.find(c => c.country_code === 'in' || c.phone_code === '+91');
+          if (india) {
+            setSelectedCountry(india);
+          } else if (!selectedCountry) {
             setSelectedCountry(cleaned[0]);
           }
         }
@@ -281,6 +305,11 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
             }
             if (authData.refresh_token) {
               localStorage.setItem('refresh_token', authData.refresh_token);
+            }
+            // Store country_code from response for country dropdowns
+            if (authData.country_code) {
+              localStorage.setItem('selectedCountryCode', authData.country_code);
+              sessionStorage.setItem('selectedCountryCode', authData.country_code);
             }
             // Mirror v3 login flow: persist subscription flag for downstream checks
             localStorage.setItem('has_active_subscription', JSON.stringify(!!authData.has_active_subscription));

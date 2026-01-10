@@ -176,7 +176,18 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
     const [licenseError, setLicenseError] = useState<string | null>(null);
     const [professionalTypes, setProfessionalTypes] = useState<ProfessionalUserType[]>(FALLBACK_PROFESSIONAL_TYPES);
     const [countries, setCountries] = useState<Country[]>(FALLBACK_COUNTRIES);
-    const [selectedCountry, setSelectedCountry] = useState<Country | null>(FALLBACK_COUNTRIES[0] || null);
+    // Find India in the countries list, default to first country if not found
+    const getDefaultCountry = () => {
+      const india = FALLBACK_COUNTRIES.find(c => c.country_code === 'in' || c.phone_code === '+91');
+      // Check if there's a stored country from vendor onboarding
+      const storedCountryCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+      if (storedCountryCode) {
+        const storedCountry = FALLBACK_COUNTRIES.find(c => c.phone_code === storedCountryCode || c.country_code === storedCountryCode);
+        if (storedCountry) return storedCountry;
+      }
+      return india || FALLBACK_COUNTRIES[0] || null;
+    };
+    const [selectedCountry, setSelectedCountry] = useState<Country | null>(getDefaultCountry());
     const [showCountryDropdown, setShowCountryDropdown] = useState(false);
     const countryTriggerRef = useRef<HTMLDivElement | null>(null);
     const countryDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -219,7 +230,20 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
             const list = await getCountries();
             if (!cancelled) {
                 setCountries(list);
-                if (!selectedCountry && list.length) {
+                // Check for stored country from vendor onboarding
+                const storedCountryCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+                if (storedCountryCode) {
+                    const storedCountry = list.find(c => c.phone_code === storedCountryCode || c.country_code === storedCountryCode);
+                    if (storedCountry) {
+                        setSelectedCountry(storedCountry);
+                        return;
+                    }
+                }
+                // Default to India if available, otherwise first country
+                const india = list.find(c => c.country_code === 'in' || c.phone_code === '+91');
+                if (india) {
+                    setSelectedCountry(india);
+                } else if (!selectedCountry && list.length) {
                     setSelectedCountry(list[0]);
                 }
             }
@@ -467,6 +491,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                             if (authData.refresh_token) {
                                 localStorage.setItem('refresh_token', authData.refresh_token);
                             }
+                            // Store country_code from response for country dropdowns
+                            if (authData.country_code) {
+                                localStorage.setItem('selectedCountryCode', authData.country_code);
+                                sessionStorage.setItem('selectedCountryCode', authData.country_code);
+                            }
                             localStorage.setItem('has_active_subscription', JSON.stringify(!!authData.has_active_subscription));
                             // Store agent_registration if present (for agent signup)
                             if (verifyResponse.data?.agent_registration !== undefined) {
@@ -504,6 +533,11 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                             }
                             if (authData.refresh_token) {
                                 localStorage.setItem('refresh_token', authData.refresh_token);
+                            }
+                            // Store country_code from response for country dropdowns
+                            if (authData.country_code) {
+                                localStorage.setItem('selectedCountryCode', authData.country_code);
+                                sessionStorage.setItem('selectedCountryCode', authData.country_code);
                             }
                             localStorage.setItem('has_active_subscription', JSON.stringify(!!authData.has_active_subscription));
                         } catch {

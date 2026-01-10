@@ -12,9 +12,6 @@ import { AUTH_API_BASE_URL } from '../../config/api.config';
 const STEPS = [
   { id: 1, name: 'Builder Account Creation', key: 'account' },
   { id: 2, name: 'Company & Compliance Details', key: 'company' },
-  { id: 3, name: 'Service Geography Configuration', key: 'geography' },
-  { id: 4, name: 'Authorized Contacts', key: 'contacts' },
-  { id: 5, name: 'Review', key: 'review' },
 ];
 
 interface Project {
@@ -52,8 +49,6 @@ const BuilderOnboarding: React.FC = () => {
   const [businessName, setBusinessName] = useState('');
   const [gstNumber, setGstNumber] = useState('');
   const [gstVerified, setGstVerified] = useState(false);
-  const [reraIdType, setReraIdType] = useState('');
-  const [reraId, setReraId] = useState('');
   const [stateCityHierarchyStep2, setStateCityHierarchyStep2] = useState<StateCityHierarchy | null>(null);
   const [serviceLocations, setServiceLocations] = useState(0);
   const [country, setCountry] = useState('');
@@ -67,11 +62,8 @@ const BuilderOnboarding: React.FC = () => {
   const [selectedLocationStateId, setSelectedLocationStateId] = useState<string | null>(null);
   const [selectedLocationCityId, setSelectedLocationCityId] = useState<string | null>(null);
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
-  const [showReraTypeDropdown, setShowReraTypeDropdown] = useState(false);
   const countryDropdownRef = useRef<HTMLDivElement>(null);
-  const reraTypeDropdownRef = useRef<HTMLDivElement>(null);
   const countryTriggerRef = useRef<HTMLButtonElement>(null);
-  const reraTypeTriggerRef = useRef<HTMLButtonElement>(null);
   const [showCompanyDetailsForm, setShowCompanyDetailsForm] = useState(false);
   
   // Company Details form state
@@ -104,6 +96,7 @@ const BuilderOnboarding: React.FC = () => {
   const [loadingRoleTypes, setLoadingRoleTypes] = useState(false);
   const [loadingCountries, setLoadingCountries] = useState(false);
   const [loadingStateCity, setLoadingStateCity] = useState(false);
+  const [loadingOnboardingData, setLoadingOnboardingData] = useState(false);
   const [locationSearchQuery, setLocationSearchQuery] = useState('');
   const companyTypeDropdownRef = useRef<HTMLDivElement>(null);
   const cityDropdownRef = useRef<HTMLDivElement>(null);
@@ -145,14 +138,6 @@ const BuilderOnboarding: React.FC = () => {
         setShowCountryDropdown(false);
       }
       
-      if (showReraTypeDropdown &&
-          reraTypeTriggerRef.current &&
-          !reraTypeTriggerRef.current.contains(target) &&
-          reraTypeDropdownRef.current &&
-          !reraTypeDropdownRef.current.contains(target)) {
-        setShowReraTypeDropdown(false);
-      }
-
       if (showCompanyTypeDropdown &&
           companyTypeTriggerRef.current &&
           !companyTypeTriggerRef.current.contains(target) &&
@@ -212,7 +197,7 @@ const BuilderOnboarding: React.FC = () => {
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCountryDropdown, showReraTypeDropdown, showCompanyTypeDropdown, showCityDropdown, showStateDropdown, showYearDropdown, showCountryDropdownStep3, showRoleTypeDropdown, showLocationDropdown]);
+  }, [showCountryDropdown, showCompanyTypeDropdown, showCityDropdown, showStateDropdown, showYearDropdown, showCountryDropdownStep3, showRoleTypeDropdown, showLocationDropdown]);
 
   // Scroll to top when step changes
   useEffect(() => {
@@ -269,6 +254,39 @@ const BuilderOnboarding: React.FC = () => {
     loadCountries();
   }, []);
 
+  // Set default country based on stored country code after countries are loaded and if no country is selected
+  useEffect(() => {
+    if (countries.length > 0 && !selectedCountry && !selectedCountryIdStep1) {
+      const storedCountryCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+      if (storedCountryCode) {
+        // Find country matching the stored phone code
+        const matchingCountry = countries.find((c: Country) => 
+          c.phone_code === storedCountryCode || c.country_code === storedCountryCode.toLowerCase()
+        );
+        if (matchingCountry) {
+          setSelectedCountry(matchingCountry.country);
+          const countryIdValue = matchingCountry.id || 
+                                (matchingCountry as any)?._id || 
+                                (matchingCountry as any)?.countryId || 
+                                (matchingCountry as any)?.country_id ||
+                                '';
+          if (countryIdValue) {
+            setSelectedCountryIdStep1(countryIdValue);
+            // Also fetch state-city hierarchy for step 2
+            fetchStateCityHierarchy(countryIdValue)
+              .then((hierarchy) => {
+                setStateCityHierarchyStep2(hierarchy);
+                setCountryIdStep2(countryIdValue);
+              })
+              .catch((error) => {
+                console.error('Error fetching state-city hierarchy for step 2:', error);
+              });
+          }
+        }
+      }
+    }
+  }, [countries, selectedCountry, selectedCountryIdStep1]);
+
   // Function to load onboarding data from API
   const loadOnboardingData = useCallback(async (isInitialLoad: boolean = false) => {
     if (!user?.user_id) {
@@ -276,6 +294,7 @@ const BuilderOnboarding: React.FC = () => {
     }
 
     try {
+      setLoadingOnboardingData(true);
       const response = await fetchBuilderOnboarding(user.user_id);
       if (response.status && response.data) {
         const data = response.data;
@@ -295,8 +314,6 @@ const BuilderOnboarding: React.FC = () => {
           const br = data.business_registration;
           setBusinessName(br.business_name || '');
           setGstNumber(br.govt_number || '');
-          setReraIdType(br.govt_details?.rera_id_type || '');
-          setReraId(br.govt_details?.rera_id || '');
           setCompanyCertFileUrl(br.govt_certificate || null);
           
           // Check if GST details are present
@@ -412,6 +429,8 @@ const BuilderOnboarding: React.FC = () => {
     } catch (error) {
       console.error('Error fetching onboarding data:', error);
       // Don't show error toast, just log it - user might be starting fresh
+    } finally {
+      setLoadingOnboardingData(false);
     }
   }, [user?.user_id]);
 
@@ -419,13 +438,6 @@ const BuilderOnboarding: React.FC = () => {
   useEffect(() => {
     loadOnboardingData(true); // true indicates initial load
   }, [loadOnboardingData]);
-
-  // Fetch latest onboarding data when step changes
-  useEffect(() => {
-    if (user?.user_id && currentStep > 1) {
-      loadOnboardingData(false); // false indicates step change, not initial load
-    }
-  }, [currentStep, user?.user_id, loadOnboardingData]);
 
   // Fetch latest onboarding data when step changes
   useEffect(() => {
@@ -508,32 +520,11 @@ const BuilderOnboarding: React.FC = () => {
           setGstError('');
           showGlobalToast('TIN number verified successfully');
           
-          // Refresh onboarding data to get updated GST details
-          try {
-            const onboardingResponse = await fetchBuilderOnboarding(user.user_id);
-            if (onboardingResponse.status && onboardingResponse.data) {
-              const onboardingData = onboardingResponse.data;
-              
-              // Update GST details state
-              if (onboardingData.business_registration?.govt_details) {
-                const hasGstData = onboardingData.business_registration.govt_details && (
-                  onboardingData.business_registration.govt_details.status ||
-                  onboardingData.business_registration.govt_details.duty_type ||
-                  onboardingData.business_registration.govt_details.full_response ||
-                  onboardingData.business_registration.govt_details.registration_date ||
-                  onboardingData.business_registration.govt_details.state_jurisdiction ||
-                  onboardingData.business_registration.govt_details.center_jurisdiction
-                );
-                setHasGstDetails(!!hasGstData);
-              }
-              
-              // Update business name if provided by API
-              if (onboardingData.business_registration?.business_name) {
-                setBusinessName(onboardingData.business_registration.business_name);
-              }
-            }
-          } catch (error) {
-            console.error('Error refreshing onboarding data:', error);
+          // Redirect to step 2 and immediately call API to load latest data
+          setCurrentStep(2);
+          setShowCompanyDetailsForm(true); // Show the form immediately
+          if (user?.user_id) {
+            loadOnboardingData(false);
           }
         } else {
           setGstVerified(false);
@@ -565,14 +556,9 @@ const BuilderOnboarding: React.FC = () => {
         step: 1 as const,
         user_id: user.user_id,
         country_id: selectedCountryIdStep1,
-        business_name: businessName,
         govt_number: gstNumber,
         number_type: 'GST',
-        govt_certificate: companyCertFileUrl,
-        govt_details: {
-          rera_id_type: reraIdType || 'Company level',
-          rera_id: reraId || '',
-        },
+        govt_details: {},
       };
 
       await submitBuilderOnboarding(data);
@@ -703,27 +689,11 @@ const BuilderOnboarding: React.FC = () => {
       return;
     }
 
-    // Submit data before moving to next step
+    // Submit step 2 data and navigate to listing page
     if (currentStep === 2 && showCompanyDetailsForm) {
       const success = await submitStep2();
-      if (success && currentStep < STEPS.length) {
-        setCurrentStep(currentStep + 1);
-      }
-      return;
-    }
-
-    if (currentStep === 3) {
-      const success = await submitStep3();
-      if (success && currentStep < STEPS.length) {
-        setCurrentStep(currentStep + 1);
-      }
-      return;
-    }
-
-    if (currentStep === 4) {
-      const success = await submitStep4();
-      if (success && currentStep < STEPS.length) {
-        setCurrentStep(currentStep + 1);
+      if (success) {
+        navigate('/builder/properties/listings');
       }
       return;
     }
@@ -780,6 +750,18 @@ const BuilderOnboarding: React.FC = () => {
       case 1:
         return null; // Account creation is already done
       case 2:
+        // Show loader while fetching onboarding data
+        if (loadingOnboardingData) {
+          return (
+            <div className="flex items-center justify-center py-20">
+              <div className="flex flex-col items-center gap-4">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderColor: '#16634a' }}></div>
+                <p className="text-sm text-gray-600">Loading data...</p>
+              </div>
+            </div>
+          );
+        }
+        
         // Show Company Details form if step 2 has been saved
         if (showCompanyDetailsForm) {
           return (
@@ -789,7 +771,7 @@ const BuilderOnboarding: React.FC = () => {
                 <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
                   <Check size={20} className="text-green-600 flex-shrink-0" />
                   <p className="text-sm text-green-800">
-                    Your GSTIN are verified, please proceed with RERA and License details
+                    Your GSTIN are verified, please proceed with License details
                   </p>
                 </div>
               )}
@@ -937,6 +919,12 @@ const BuilderOnboarding: React.FC = () => {
                               type="button"
                               onClick={async () => {
                                   setSelectedCountry(country.country);
+                                  // Store country phone code for login/signup modals
+                                  const phoneCode = (country as any).phone_code || '';
+                                  if (phoneCode) {
+                                    localStorage.setItem('selectedCountryCode', phoneCode);
+                                    sessionStorage.setItem('selectedCountryCode', phoneCode);
+                                  }
                                   // Store country ID for step 2
                                   const countryIdValue = country.id || 
                                                         (country as any)?._id || 
@@ -1178,7 +1166,7 @@ const BuilderOnboarding: React.FC = () => {
               <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
                 <Check size={20} className="text-green-600 flex-shrink-0" />
                 <p className="text-sm text-green-800">
-                  Your GSTIN are verified, please proceed with RERA and License details
+                  Your GSTIN are verified, please proceed with License details
                 </p>
               </div>
             )}
@@ -1209,6 +1197,12 @@ const BuilderOnboarding: React.FC = () => {
                         type="button"
                           onClick={async () => {
                             setSelectedCountry(country.country);
+                            // Store country phone code for login/signup modals
+                            const phoneCode = (country as any).phone_code || '';
+                            if (phoneCode) {
+                              localStorage.setItem('selectedCountryCode', phoneCode);
+                              sessionStorage.setItem('selectedCountryCode', phoneCode);
+                            }
                             // Store country ID for step 1
                             const countryIdValue = country.id || 
                                                   (country as any)?._id || 
@@ -1239,18 +1233,6 @@ const BuilderOnboarding: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                Business name, used to register with your government
-              </label>
-              <input
-                type="text"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-              />
             </div>
 
             <div>
@@ -1316,144 +1298,10 @@ const BuilderOnboarding: React.FC = () => {
               </div>
               {gstVerified && gstNumber && (
                 <div className="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700">
-                  <div className="font-semibold mb-1">{businessName}</div>
                   <div className="mb-1">GST: {gstNumber}</div>
                   <div>Plot No. 32, G Floor, Brindhavan Colony, N/r Rajapushpa Regalia, Gandipet, Gandipet Road, K.v.Rangareddy, Rajendra Nagar, Telangana, India, 500075</div>
                 </div>
               )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                Upload Company Registration certificate
-              </label>
-              <input
-                type="file"
-                ref={companyCertFileInputRef}
-                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    // Validate file format and size
-                    const validation = validateFile(file, ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'], 10485760); // 10 MB
-                    if (!validation.valid) {
-                      showGlobalToast(validation.error || 'Invalid file');
-                      e.target.value = ''; // Clear the input
-                      return;
-                    }
-
-                    setCompanyCertFile(file);
-                    setUploadingCert(true);
-                    setCertUploadProgress(0);
-                    
-                    try {
-                      const url = await uploadFile(
-                        file,
-                        'builder/onboarding/certificates',
-                        (progress) => {
-                          setCertUploadProgress(progress);
-                        }
-                      );
-                      if (url) {
-                        setCompanyCertFileUrl(url);
-                        showGlobalToast('Certificate uploaded successfully');
-                      } else {
-                        showGlobalToast('Failed to upload certificate. Please try again.');
-                        setCompanyCertFile(null);
-                        setCertUploadProgress(0);
-                      }
-                    } catch (error) {
-                      console.error('Error uploading certificate:', error);
-                      showGlobalToast('Error uploading certificate. Please try again.');
-                      setCompanyCertFile(null);
-                      setCertUploadProgress(0);
-                    } finally {
-                      setUploadingCert(false);
-                    }
-                  }
-                }}
-              />
-              <div className="space-y-2">
-              <div className="border border-gray-300 rounded-lg px-4 py-2 flex items-center justify-between h-10">
-                  <p className="text-sm text-gray-400">
-                    {uploadingCert ? `Uploading... ${certUploadProgress}%` : companyCertFile ? companyCertFile.name : 'Upload or drag file here !'}
-                  </p>
-                <button 
-                  type="button"
-                  onClick={() => companyCertFileInputRef.current?.click()}
-                    disabled={uploadingCert}
-                    className="px-3 py-1 text-white rounded text-xs font-semibold flex-shrink-0 h-6 disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{
-                    background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                  }}
-                >
-                    {uploadingCert ? 'Uploading...' : 'Upload'}
-                </button>
-                </div>
-                {uploadingCert && (
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className="h-2 rounded-full transition-all duration-300"
-                      style={{
-                        width: `${certUploadProgress}%`,
-                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-              <p className="text-xs mt-1" style={{ color: '#16634a' }}>
-                Allowed extensions: pdf, jpg, png, doc. Maximum file size: 10 MB
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                RERA Id Type
-              </label>
-              <div className="relative">
-                <button
-                  ref={reraTypeTriggerRef}
-                  type="button"
-                  onClick={() => setShowReraTypeDropdown((open) => !open)}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                >
-                  <span className={reraIdType ? '' : 'text-gray-400'}>{reraIdType || 'Select RERA Id Type'}</span>
-                  <span className="ml-2 text-gray-400 text-xs">▼</span>
-                </button>
-
-                {showReraTypeDropdown && (
-                  <div ref={reraTypeDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                    {['Company Level', 'Project Level'].map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => {
-                          setReraIdType(type);
-                          setShowReraTypeDropdown(false);
-                        }}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                      >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                RERA Id
-              </label>
-              <input
-                type="text"
-                value={reraId}
-                onChange={(e) => setReraId(e.target.value)}
-                placeholder="Enter value"
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-              />
             </div>
 
             <div className="flex items-start gap-2 text-sm text-gray-700">
@@ -1467,508 +1315,6 @@ const BuilderOnboarding: React.FC = () => {
           </div>
         );
 
-      case 3:
-        return (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">
-                  No. of Service locations
-                </label>
-                <input
-                  type="number"
-                  value={serviceLocations}
-                  onChange={(e) => setServiceLocations(Number(e.target.value))}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Country
-                </label>
-                <div className="relative">
-                  <button
-                    ref={countryTriggerStep3Ref}
-                    type="button"
-                    onClick={() => setShowCountryDropdownStep3((open) => !open)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                  >
-                    <span className={country ? '' : 'text-gray-400'}>{country || 'Select Country'}</span>
-                    <span className="ml-2 text-gray-400 text-xs">▼</span>
-                  </button>
-                  {showCountryDropdownStep3 && (
-                    <div ref={countryDropdownStep3Ref} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                      {loadingCountries ? (
-                        <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                      ) : countries.length > 0 ? (
-                        countries.map((countryOption) => {
-                          // Try to get country ID from various possible fields
-                          const countryId = countryOption.id || 
-                                          (countryOption as any)._id || 
-                                          (countryOption as any).countryId || 
-                                          (countryOption as any).country_id ||
-                                          (countryOption as any).uuid ||
-                                          '';
-                          
-                          return (
-                        <button
-                              key={countryOption.country_code || countryOption.code || countryOption.country}
-                          type="button"
-                          onClick={() => {
-                                setCountry(countryOption.country);
-                                // Clear previous location when country changes
-                                setNewProjectLocation('');
-                                setLocationSearchQuery('');
-                                setStateCityHierarchy(null);
-                                
-                                // Set country ID for fetching state-city hierarchy
-                                console.log('Selected country:', countryOption.country, 'Full object:', countryOption, 'Extracted ID:', countryId);
-                                
-                                if (countryId && countryId.trim() !== '') {
-                                  console.log('Setting country ID:', countryId);
-                                  setSelectedCountryId(countryId);
-                                } else {
-                                  console.warn('Country ID not found in object, trying to find in countries list');
-                                  // Try to find the country in the list by name to get its ID
-                                  const foundCountry = countries.find(c => c.country === countryOption.country);
-                                  const foundId = foundCountry?.id || 
-                                                 (foundCountry as any)?._id || 
-                                                 (foundCountry as any)?.countryId || 
-                                                 (foundCountry as any)?.country_id ||
-                                                 (foundCountry as any)?.uuid;
-                                  
-                                  if (foundId && foundId.trim() !== '') {
-                                    console.log('Found country ID by name lookup:', foundId);
-                                    setSelectedCountryId(foundId);
-                                  } else {
-                                    console.error('Could not find country ID. Country object:', countryOption);
-                                    // Still try to set it - maybe the API will work with empty or we need to handle differently
-                                    setSelectedCountryId('');
-                                  }
-                                }
-                            setShowCountryDropdownStep3(false);
-                          }}
-                          className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                        >
-                              {countryOption.country}
-                        </button>
-                          );
-                        })
-                      ) : (
-                        <div className="px-4 py-2 text-sm text-gray-500">No countries available</div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Project Name
-                </label>
-                <input
-                  type="text"
-                  value={newProjectName}
-                  onChange={(e) => setNewProjectName(e.target.value)}
-                  placeholder="Search location / Region / City"
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">
-                  Location / Region
-                </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <button
-                      ref={locationTriggerRef}
-                      type="button"
-                      onClick={() => {
-                        console.log('Location dropdown clicked. selectedCountryId:', selectedCountryId, 'country:', country);
-                        if (selectedCountryId || country) {
-                          setShowLocationDropdown((open) => !open);
-                        }
-                      }}
-                      disabled={(!selectedCountryId || selectedCountryId.trim() === '') && !country}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a] disabled:bg-gray-100 disabled:cursor-not-allowed"
-                    >
-                      <span className={newProjectLocation ? '' : 'text-gray-400'}>
-                        {newProjectLocation || (selectedCountryId || country ? (loadingStateCity ? 'Loading locations...' : 'Select State or City') : 'Select Country first')}
-                      </span>
-                      <span className="ml-2 text-gray-400 text-xs">▼</span>
-                    </button>
-                    {showLocationDropdown && (selectedCountryId || country) && (
-                      <div ref={locationDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 flex flex-col">
-                        {/* Search input */}
-                        <div className="p-2 border-b border-gray-200 sticky top-0 bg-white">
-                  <input
-                    type="text"
-                            value={locationSearchQuery}
-                            onChange={(e) => setLocationSearchQuery(e.target.value)}
-                            placeholder="Search state or city..."
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                            onClick={(e) => e.stopPropagation()}
-                            autoFocus
-                          />
-                        </div>
-                        {/* Results */}
-                        <div className="overflow-y-auto max-h-56">
-                          {loadingStateCity ? (
-                            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                          ) : stateCityHierarchy && stateCityHierarchy.states.length > 0 ? (() => {
-                            // Filter states and cities based on search query
-                            const searchLower = locationSearchQuery.toLowerCase().trim();
-                            const filteredStates = stateCityHierarchy.states
-                              .map((state) => {
-                                const stateMatches = !searchLower || state.name.toLowerCase().includes(searchLower);
-                                const filteredCities = state.cities?.filter((city) =>
-                                  !searchLower || city.name.toLowerCase().includes(searchLower)
-                                ) || [];
-                                const hasMatchingCities = filteredCities.length > 0;
-                                
-                                // Include state if it matches or has matching cities
-                                if (stateMatches || hasMatchingCities) {
-                                  return {
-                                    ...state,
-                                    cities: stateMatches ? state.cities : filteredCities,
-                                  };
-                                }
-                                return null;
-                              })
-                              .filter((state): state is State => state !== null);
-                            
-                            if (filteredStates.length === 0) {
-                              return (
-                                <div className="px-4 py-2 text-sm text-gray-500">No locations found</div>
-                              );
-                            }
-                            
-                            return filteredStates.map((state) => (
-                              <div key={state.id}>
-                                {/* State option */}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewProjectLocation(state.name);
-                                    setSelectedLocationType('state');
-                                    setSelectedLocationStateId(state.id);
-                                    setSelectedLocationCityId(null);
-                                    setShowLocationDropdown(false);
-                                    setLocationSearchQuery('');
-                                  }}
-                                  className="w-full text-left px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-[#f3fdfa] border-b border-gray-100"
-                                >
-                                  {state.name}
-                                </button>
-                                {/* Cities under this state */}
-                                {state.cities && state.cities.length > 0 && state.cities.map((city) => (
-                                  <button
-                                    key={city.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setNewProjectLocation(city.name);
-                                      setSelectedLocationType('city');
-                                      setSelectedLocationCityId(city.id);
-                                      setSelectedLocationStateId(null);
-                                      setShowLocationDropdown(false);
-                                      setLocationSearchQuery('');
-                                    }}
-                                    className="w-full text-left px-8 py-2 text-sm text-gray-700 hover:bg-[#f3fdfa]"
-                                  >
-                                    {city.name}
-                                  </button>
-                                ))}
-                              </div>
-                            ));
-                          })() : (
-                            <div className="px-4 py-2 text-sm text-gray-500">No locations available</div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <button
-                    onClick={handleAddProject}
-                    className="px-4 py-2 text-white rounded-lg text-sm font-semibold"
-                    style={{
-                      background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                    }}
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {projects.map((project) => (
-                <div key={project.id} className="border border-gray-300 rounded-lg p-4 relative" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-                  <button
-                    onClick={() => handleRemoveProject(project.id)}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={16} />
-                  </button>
-                  <div className="font-semibold text-sm text-gray-900 mb-1">{project.name}</div>
-                  <div className="text-xs text-gray-600 mb-2">{project.location}</div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Project RERA Id</label>
-                    <input
-                      type="text"
-                      value={project.reraId}
-                      onChange={(e) => {
-                        setProjects(projects.map(p => p.id === project.id ? { ...p, reraId: e.target.value } : p));
-                      }}
-                      placeholder="Enter value"
-                      className="w-full border border-gray-300 rounded px-2 py-1 text-xs text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-[#16634a]"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 4:
-        return (
-          <div className="space-y-6">
-            <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Add your contact</h3>
-              <p className="text-sm text-gray-600">
-                Designated builder representatives with role-based access (Admin, Sales, Finance, Support) authorized to manage profile, compliance, communications, and platform interactions.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Name</label>
-                <input
-                  type="text"
-                  value={newContact.name}
-                  onChange={(e) => setNewContact({ ...newContact, name: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Role Type</label>
-                <div className="relative">
-                  <button
-                    ref={roleTypeTriggerRef}
-                    type="button"
-                    onClick={() => setShowRoleTypeDropdown((open) => !open)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                  >
-                    <span className={newContact.role ? '' : 'text-gray-400'}>{newContact.role || 'Select Role Type'}</span>
-                    <span className="ml-2 text-gray-400 text-xs">▼</span>
-                  </button>
-                  {showRoleTypeDropdown && (
-                    <div ref={roleTypeDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                      {loadingRoleTypes ? (
-                        <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                      ) : roleTypes.length > 0 ? (
-                        roleTypes.map((role) => (
-                        <button
-                            key={role.id}
-                          type="button"
-                          onClick={() => {
-                              setNewContact({ ...newContact, role: role.name, roleTypeId: role.id });
-                            setShowRoleTypeDropdown(false);
-                          }}
-                          className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                        >
-                            {role.name}
-                        </button>
-                        ))
-                      ) : (
-                        <div className="px-4 py-2 text-sm text-gray-500">No role types available</div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Contact No.</label>
-                <input
-                  type="tel"
-                  value={newContact.contactNo}
-                  onChange={(e) => setNewContact({ ...newContact, contactNo: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Email Id</label>
-                <div className="flex gap-2">
-                  <input
-                    type="email"
-                    value={newContact.email}
-                    onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
-                    placeholder="Enter email id"
-                    className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                  />
-                  <button
-                    onClick={handleAddContact}
-                    className="px-4 py-2 bg-[#16634a] text-white rounded-lg text-sm font-semibold"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              {contacts.map((contact) => (
-                <div key={contact.id} className="border border-gray-300 rounded-lg p-4 relative" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-                  <button
-                    onClick={() => handleRemoveContact(contact.id)}
-                    className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X size={16} />
-                  </button>
-                  <div className="font-semibold text-sm text-gray-900">{contact.name}</div>
-                  <div className="text-xs text-gray-600">Role: {contact.role}</div>
-                  <div className="text-xs text-gray-600">Contact No.: {contact.contactNo}</div>
-                  <div className="text-xs text-gray-600">Email: {contact.email}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-
-      case 5:
-        // Build full address string
-        const addressParts = [
-          addressLine1,
-          addressLine2,
-          city,
-          state,
-          selectedCountry,
-          postalCode
-        ].filter(Boolean);
-        const fullAddress = addressParts.join(', ');
-
-        return (
-          <div className="space-y-6">
-            {/* Two Column Layout */}
-            <div className="grid grid-cols-2 gap-6">
-              {/* Left Column */}
-              <div className="space-y-6">
-                {/* Builder Name Section */}
-                <div className="border-b border-gray-200 pb-4">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Builder name</h3>
-                    <button 
-                      onClick={() => {
-                        setCurrentStep(2);
-                        setShowCompanyDetailsForm(false);
-                      }}
-                      className="flex items-center gap-1 text-[#16634a] text-sm font-semibold border border-[#16634a] px-3 py-1 rounded"
-                    >
-                      <Edit2 size={16} />
-                      Update
-                    </button>
-                  </div>
-                  <div className="p-4 rounded-lg border border-gray-300" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="text-sm font-semibold text-gray-900">{businessName || 'N/A'}</div>
-                      <div className="text-sm font-semibold text-gray-900">GST : {gstNumber || 'N/A'}</div>
-                    </div>
-                    <div className="text-sm text-gray-700">{fullAddress || 'No address provided'}</div>
-                  </div>
-                </div>
-
-                {/* Service Locations (Projects) Section */}
-                <div className="border-b border-gray-200 pb-4">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Service Locations</h3>
-                    <button 
-                      onClick={() => setCurrentStep(3)}
-                      className="flex items-center gap-1 text-[#16634a] text-sm font-semibold border border-[#16634a] px-3 py-1 rounded"
-                    >
-                      <Edit2 size={16} />
-                      Update
-                    </button>
-                  </div>
-                  <div className="space-y-3">
-                    {projects.map((project) => {
-                      // Build location string: project name, location, state
-                      let locationString = project.name;
-                      if (project.location) {
-                        locationString += `, ${project.location}`;
-                      }
-                      // Add state if available
-                      if (project.locationType === 'state' && stateCityHierarchy) {
-                        const selectedState = stateCityHierarchy.states.find(s => s.id === project.stateId);
-                        if (selectedState && selectedState.name !== project.location) {
-                          locationString += `, ${selectedState.name}`;
-                        }
-                      } else if (project.locationType === 'city' && stateCityHierarchy) {
-                        const selectedCity = stateCityHierarchy.states
-                          .flatMap(s => s.cities.map(c => ({ ...c, stateName: s.name })))
-                          .find(c => c.id === project.cityId);
-                        if (selectedCity && selectedCity.stateName) {
-                          locationString += `, ${selectedCity.stateName}`;
-                        }
-                      }
-
-                      return (
-                        <div key={project.id} className="p-4 rounded-lg border border-gray-300 relative" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-                          <button
-                            onClick={() => handleRemoveProject(project.id)}
-                            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-                          >
-                            <X size={16} />
-                          </button>
-                          <div className="text-sm font-semibold text-gray-900 mb-1">{locationString || project.name}</div>
-                          <div className="text-xs text-gray-600">Project RERA Id: {project.reraId || '-'}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column - Authorized Contacts */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-gray-900">Authorized Contacts</h3>
-                  <button 
-                    onClick={() => setCurrentStep(4)}
-                    className="flex items-center gap-1 text-[#16634a] text-sm font-semibold border border-[#16634a] px-3 py-1 rounded"
-                  >
-                    <Edit2 size={16} />
-                    Update
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 gap-4">
-                  {contacts.map((contact) => (
-                    <div key={contact.id} className="p-4 rounded-lg border border-gray-300 relative" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-                      <button
-                        onClick={() => handleRemoveContact(contact.id)}
-                        className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-                      >
-                        <X size={16} />
-                      </button>
-                      <div className="text-sm font-semibold text-gray-900 mb-1 break-words">{contact.name}</div>
-                      <div className="text-xs text-gray-600 break-words">{contact.role}</div>
-                      <div className="text-xs text-gray-600 break-words">{contact.contactNo}</div>
-                      <div className="text-xs text-gray-600 break-words">{contact.email}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Footer Message */}
-            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-              <p className="text-sm text-gray-700">
-                Your builder account will be activated once the verification process is completed.
-              </p>
-            </div>
-          </div>
-        );
 
       default:
         return null;
@@ -2095,78 +1441,11 @@ const BuilderOnboarding: React.FC = () => {
       <div className="w-full px-6 md:px-8 pb-8">
         <div className="max-w-6xl mx-auto">
 
-          {/* Progress Indicator - Centered */}
+          {/* Heading */}
           <div className="mb-8">
-            <div className="relative max-w-4xl mx-auto">
-              {/* Continuous line behind all circles - starts at right edge of first circle, ends at left edge of last circle */}
-              <div className="absolute top-4 h-0.5 flex z-0" style={{ 
-                left: 'calc((100% / 5) / 2 + 16px)', 
-                right: 'calc((100% / 5) / 2 - 16px)'
-              }}>
-                {STEPS.map((step, index) => {
-                  if (index === STEPS.length - 1) return null;
-                  
-                  return (
-                    <div
-                      key={`line-${index}`}
-                      className="flex-1 bg-gray-300"
-                    />
-                  );
-                })}
-              </div>
-              
-              {/* Circles and labels - positioned on top of the line, overlapping it */}
-              <div className="flex items-start relative z-10">
-                {STEPS.map((step, index) => {
-                  const isCompleted = currentStep > step.id;
-                  const isCurrent = currentStep === step.id;
-
-                  return (
-                    <div key={step.id} className="flex flex-col items-center flex-1">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-colors flex-shrink-0 ${
-                          isCompleted
-                            ? 'border-transparent'
-                            : isCurrent
-                            ? 'border-transparent'
-                            : 'bg-white border-gray-300'
-                        }`}
-                        style={
-                          isCompleted || isCurrent
-                            ? {
-                                background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)',
-                                border: 'none'
-                              }
-                            : {}
-                        }
-                      >
-                        {isCompleted ? (
-                          <Check size={16} className="text-white" />
-                        ) : isCurrent ? (
-                          <div 
-                            className="w-2 h-2 rounded-full" 
-                            style={{
-                              background: 'linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%)'
-                            }}
-                          />
-                        ) : (
-                          <div className="w-2 h-2 bg-gray-300 rounded-full" />
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs mt-2 text-center ${
-                          isCurrent
-                            ? 'text-[#16634a] font-semibold'
-                            : 'text-gray-500'
-                        }`}
-                      >
-                        {step.name}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center">
+              Company & Compliance Details
+            </h2>
           </div>
 
           {/* Step Content - Centered */}
@@ -2175,18 +1454,21 @@ const BuilderOnboarding: React.FC = () => {
           </div>
 
           {/* Action Buttons - Right aligned */}
-          {currentStep > 1 && currentStep < STEPS.length && (
+          {currentStep > 1 && currentStep <= STEPS.length && (
             <div className="flex gap-4 justify-end max-w-4xl mx-auto">
-              <button
-                onClick={handleSkip}
-                className="px-6 py-2 border rounded-lg font-semibold hover:bg-gray-50 transition-colors"
-                style={{
-                  borderColor: '#16634a',
-                  color: '#16634a'
-                }}
-              >
-                Skip for now
-              </button>
+              {/* Show Skip button only on first step (when Company Details form is not shown) */}
+              {currentStep === 2 && !showCompanyDetailsForm && (
+                <button
+                  onClick={handleSkip}
+                  className="px-6 py-2 border rounded-lg font-semibold hover:bg-gray-50 transition-colors"
+                  style={{
+                    borderColor: '#16634a',
+                    color: '#16634a'
+                  }}
+                >
+                  Skip for now
+                </button>
+              )}
               <button
                 onClick={handleNext}
                 disabled={submitting}
@@ -2195,33 +1477,11 @@ const BuilderOnboarding: React.FC = () => {
                   background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
                 }}
               >
-                {submitting ? 'Saving...' : 'Save & Continue'}
-              </button>
-            </div>
-          )}
-
-          {currentStep === STEPS.length && (
-            <div className="flex justify-center max-w-4xl mx-auto">
-              <button
-                onClick={async () => {
-                  // Submit all steps for final verification
-                  try {
-                    setSubmitting(true);
-                    // Submit step 4 if not already submitted
-                    const success = await submitStep4();
-                    if (success) {
-                      setVerificationSubmitted(true);
-                    }
-                  } catch (error) {
-                    console.error('Error submitting for verification:', error);
-                  } finally {
-                    setSubmitting(false);
-                  }
-                }}
-                disabled={submitting}
-                className="px-6 py-2 bg-[#16634a] text-white rounded-lg font-semibold hover:bg-[#145a3f] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? 'Submitting...' : 'Submit for Verification'}
+                {submitting 
+                  ? 'Saving...' 
+                  : currentStep === 2 && !showCompanyDetailsForm 
+                    ? 'Next' 
+                    : 'Save'}
               </button>
             </div>
           )}

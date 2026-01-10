@@ -16,7 +16,12 @@ type Props = {
 
 const V3AgentSignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onSwitchToBuyerSignUp, onCreateAccount }) => {
   const navigate = useNavigate();
-  const [countryCode, setCountryCode] = React.useState('+1');
+  // Get default country code - check for stored value from vendor onboarding, default to India
+  const getDefaultCountryCode = () => {
+    const storedCode = localStorage.getItem('selectedCountryCode') || sessionStorage.getItem('selectedCountryCode');
+    return storedCode || '+91'; // Default to India (+91)
+  };
+  const [countryCode, setCountryCode] = React.useState(getDefaultCountryCode());
   const [mobile, setMobile] = React.useState('');
   const [mlsAgentId, setMlsAgentId] = React.useState('');
   const [accept, setAccept] = React.useState(false);
@@ -31,7 +36,7 @@ const V3AgentSignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, o
   const [resendLoading, setResendLoading] = React.useState(false);
   const [signupData, setSignupData] = React.useState<{ countryCode: string; mobile: string; mlsAgentId: string; userId?: string } | null>(null);
   const [showChangeMobileModal, setShowChangeMobileModal] = React.useState(false);
-  const [editCountryCode, setEditCountryCode] = React.useState('+1');
+  const [editCountryCode, setEditCountryCode] = React.useState(getDefaultCountryCode());
   const [editMobile, setEditMobile] = React.useState('');
   const [editMobileError, setEditMobileError] = React.useState('');
   const [changeMobileLoading, setChangeMobileLoading] = React.useState(false);
@@ -224,6 +229,11 @@ const V3AgentSignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, o
             if (userData.refresh_token) {
               localStorage.setItem('refresh_token', userData.refresh_token);
             }
+            // Store country_code from response for country dropdowns
+            if (authData.country_code) {
+              localStorage.setItem('selectedCountryCode', authData.country_code);
+              sessionStorage.setItem('selectedCountryCode', authData.country_code);
+            }
             if (agentRegistration !== undefined) {
               localStorage.setItem('agent_registration', JSON.stringify(agentRegistration));
             }
@@ -319,7 +329,11 @@ const V3AgentSignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, o
             <div className="mb-3">
               <div className="flex gap-2">
                 <div className="flex items-center gap-2 border border-gray-300 rounded-lg px-2 h-10">
-                  <span className="inline-flex w-6 h-4 bg-[url('https://flagcdn.com/w40/us.png')] bg-center bg-cover rounded" aria-hidden />
+                  <span 
+                    className="inline-flex w-6 h-4 bg-center bg-cover rounded" 
+                    style={{ backgroundImage: `url('https://flagcdn.com/w40/${countryCode === '+91' ? 'in' : countryCode === '+1' ? 'us' : countryCode === '+44' ? 'gb' : countryCode === '+61' ? 'au' : 'in'}.png')` }}
+                    aria-hidden 
+                  />
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
