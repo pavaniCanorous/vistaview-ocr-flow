@@ -13,6 +13,9 @@ interface ProjectPDF {
   thumbnailUrl: string;
   progress: number;
   status: 'in-progress' | 'completed' | 'failed';
+  processingStatus: 'pending' | 'processing' | 'completed' | 'failed';
+  processingError?: string;
+  propertyId?: string;
   uploadedDate: string;
   pdfUrl?: string;
 }
@@ -47,16 +50,33 @@ const formatDate = (dateString: string): string => {
 
 // Map API response to ProjectPDF interface
 const mapBrochureToProjectPDF = (brochure: any): ProjectPDF => {
-  // Determine status based on API response
+  // Get processing_status from API response
+  const processingStatus = brochure.processing_status || 'pending';
+  
+  // Determine overall status based on processing_status
   let status: 'in-progress' | 'completed' | 'failed' = 'completed';
-  if (brochure.status === 'active' || brochure.status === 'processing') {
+  if (processingStatus === 'pending' || processingStatus === 'processing') {
     status = 'in-progress';
-  } else if (brochure.status === 'failed' || brochure.status === 'error') {
+  } else if (processingStatus === 'failed') {
     status = 'failed';
+  } else if (processingStatus === 'completed' && brochure.property_id) {
+    status = 'completed';
   }
   
   // Extract name without extension for title
   const nameWithoutExt = brochure.name?.replace(/\.pdf$/i, '') || 'Untitled PDF';
+  
+  // Determine progress based on processing_status
+  let progress = 0;
+  if (processingStatus === 'pending') {
+    progress = 10; // Just uploaded
+  } else if (processingStatus === 'processing') {
+    progress = 50; // Processing in progress
+  } else if (processingStatus === 'completed') {
+    progress = 100; // Completed
+  } else if (processingStatus === 'failed') {
+    progress = 0; // Failed
+  }
   
   return {
     id: brochure.id || '',
@@ -66,8 +86,11 @@ const mapBrochureToProjectPDF = (brochure: any): ProjectPDF => {
     fileSize: formatFileSize(brochure.file_size || 0),
     totalPages: brochure.total_pages || 0,
     thumbnailUrl: brochure.thumbnail_url || brochure.file_url || 'data:image/svg+xml,%3Csvg width="128" height="128" xmlns="http://www.w3.org/2000/svg"%3E%3Crect width="128" height="128" fill="%23f3f4f6"/%3E%3Ctext x="50%25" y="50%25" font-family="Arial" font-size="14" fill="%239ca3af" text-anchor="middle" dy=".3em"%3EPDF%3C/text%3E%3C/svg%3E',
-    progress: status === 'in-progress' ? 50 : status === 'completed' ? 100 : 0,
+    progress: progress,
     status: status,
+    processingStatus: processingStatus as 'pending' | 'processing' | 'completed' | 'failed',
+    processingError: brochure.processing_error || undefined,
+    propertyId: brochure.property_id || undefined,
     uploadedDate: formatDate(brochure.created_at || new Date().toISOString()),
     pdfUrl: brochure.file_url,
   };
@@ -83,9 +106,11 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
   const [loading, setLoading] = useState(true);
 
   // Fetch PDF brochures from API
-  const loadBrochures = React.useCallback(async () => {
+  const loadBrochures = React.useCallback(async (showLoading: boolean = true) => {
     try {
-      setLoading(true);
+      if (showLoading) {
+        setLoading(true);
+      }
       const response = await fetchPDFBrochureList();
       
       if (response?.status_code === 200 || response?.status === true) {
@@ -93,15 +118,25 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
         const mappedPDFs = brochures.map(mapBrochureToProjectPDF);
         setPdfs(mappedPDFs);
       } else {
-        showGlobalToast(response?.message || 'Failed to load PDF brochures', 3000);
-        setPdfs([]);
+        // Only show toast and clear data if it's the initial load
+        if (showLoading) {
+          showGlobalToast(response?.message || 'Failed to load PDF brochures', 3000);
+          setPdfs([]);
+        }
+        // For auto-refresh, keep existing data on error
       }
     } catch (error: any) {
       console.error('Error loading PDF brochures:', error);
-      showGlobalToast(error?.message || 'Failed to load PDF brochures', 3000);
-      setPdfs([]);
+      // Only show toast and clear data if it's the initial load
+      if (showLoading) {
+        showGlobalToast(error?.message || 'Failed to load PDF brochures', 3000);
+        setPdfs([]);
+      }
+      // For auto-refresh, keep existing data on error
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      }
       if (onRefreshComplete) {
         onRefreshComplete();
       }
@@ -117,27 +152,23 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
     refresh: loadBrochures
   }));
 
-  // Simulate progress updates for in-progress items (only for visual effect)
+  // Auto-refresh for items that are pending or processing
   useEffect(() => {
+    const hasProcessingItems = pdfs.some(pdf => 
+      pdf.processingStatus === 'pending' || pdf.processingStatus === 'processing'
+    );
+
+    if (!hasProcessingItems) {
+      return;
+    }
+
+    // Refresh every 5 seconds to get updated status (without showing loading state)
     const interval = setInterval(() => {
-      setPdfs(prevPdfs =>
-        prevPdfs.map(pdf => {
-          if (pdf.status === 'in-progress' && pdf.progress < 100) {
-            const newProgress = Math.min(pdf.progress + Math.random() * 5, 100);
-            return {
-              ...pdf,
-              progress: newProgress,
-              // Keep status as in-progress for visual effect, actual status comes from API
-              status: 'in-progress',
-            };
-          }
-          return pdf;
-        })
-      );
-    }, 2000);
+      loadBrochures(false); // Pass false to keep existing data visible
+    }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [pdfs, loadBrochures]);
 
   const handleDownload = (pdf: ProjectPDF) => {
     if (pdf.pdfUrl) {
@@ -203,7 +234,7 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
                 </div>
 
                 {/* Progress Section */}
-                {pdf.status === 'in-progress' && (
+                {(pdf.processingStatus === 'pending' || pdf.processingStatus === 'processing') && (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       {/* Sparkle Icon */}
@@ -216,46 +247,73 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                       </svg>
                       <span className="text-sm font-medium text-gray-700">
-                        Background AI progressing
+                        {pdf.processingStatus === 'pending' 
+                          ? 'Upload received, processing will start soon...' 
+                          : 'Background AI progressing'}
                       </span>
                     </div>
                     
-                    {/* Progress Bar */}
-                    <div className="relative w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: '#E6FAF2' }}>
-                      <div
-                        className="absolute top-0 left-0 h-full rounded-full transition-all duration-700 ease-out"
-                        style={{ 
-                          width: `${pdf.progress}%`,
-                          background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                        }}
-                      >
-                        {/* Shimmer effect */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer"></div>
-                      </div>
-                    </div>
-                    
-                    {/* Progress Percentage */}
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-semibold" style={{ color: '#004236' }}>
-                        {Math.round(pdf.progress)} % Completed
-                      </span>
-                    </div>
+                    {/* Progress Bar - only show for processing, not pending */}
+                    {pdf.processingStatus === 'processing' && (
+                      <>
+                        <div className="relative w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: '#E6FAF2' }}>
+                          <div
+                            className="absolute top-0 left-0 h-full rounded-full transition-all duration-700 ease-out"
+                            style={{ 
+                              width: `${pdf.progress}%`,
+                              background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+                            }}
+                          >
+                            {/* Shimmer effect */}
+                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer"></div>
+                          </div>
+                        </div>
+                        
+                        {/* Progress Percentage */}
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs font-semibold" style={{ color: '#004236' }}>
+                            {Math.round(pdf.progress)} % Completed
+                          </span>
+                        </div>
+                      </>
+                    )}
 
                     {/* Status Message Box */}
-                    <div className="bg-red-50 border border-red-200 rounded-md p-3 mt-2">
+                    <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mt-2">
                       <p className="text-xs text-gray-700 leading-relaxed">
-                        Extracting Text and Images from the PDF. you will get notified once completed
+                        {pdf.processingStatus === 'pending' 
+                          ? 'PDF uploaded successfully. Processing will begin shortly...'
+                          : 'Extracting Text and Images from the PDF. You will get notified once completed.'}
                       </p>
                     </div>
                   </div>
                 )}
 
                 {/* Completed State */}
-                {pdf.status === 'completed' && (
+                {pdf.processingStatus === 'completed' && pdf.propertyId && (
                   <div className="rounded-md p-3" style={{ backgroundColor: '#E6FAF2', border: '1px solid #A6F4C5' }}>
                     <p className="text-sm font-medium" style={{ color: '#007E67' }}>
                       ✓ Processing completed successfully
                     </p>
+                    {pdf.propertyId && (
+                      <p className="text-xs text-gray-600 mt-1">
+                        Property ID: {pdf.propertyId}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Failed State */}
+                {pdf.processingStatus === 'failed' && (
+                  <div className="rounded-md p-3 bg-red-50 border border-red-200">
+                    <p className="text-sm font-medium text-red-800">
+                      ✗ Processing failed
+                    </p>
+                    {pdf.processingError && (
+                      <p className="text-xs text-red-600 mt-1">
+                        {pdf.processingError}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -269,19 +327,24 @@ const ProjectPDFs: React.FC<ProjectPDFsProps> = ({ refreshTrigger, onRefreshComp
 
                 {/* Status Badge */}
                 <div>
-                  {pdf.status === 'in-progress' && (
+                  {pdf.processingStatus === 'pending' && (
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
+                      Upload
+                    </span>
+                  )}
+                  {pdf.processingStatus === 'processing' && (
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
-                      In-progress
+                      Processing
                     </span>
                   )}
-                  {pdf.status === 'completed' && (
+                  {pdf.processingStatus === 'completed' && pdf.propertyId && (
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border" style={{ backgroundColor: '#E6FAF2', color: '#007E67', borderColor: '#A6F4C5' }}>
-                      Completed
+                      Success
                     </span>
                   )}
-                  {pdf.status === 'failed' && (
+                  {pdf.processingStatus === 'failed' && (
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-200">
-                      Failed
+                      Failure
                     </span>
                   )}
                 </div>

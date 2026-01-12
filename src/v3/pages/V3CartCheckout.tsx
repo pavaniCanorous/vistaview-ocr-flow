@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Download, MapPin, Tag } from 'phosphor-react';
+import { ArrowLeft, Check, MapPin, Tag } from 'phosphor-react';
 import { useTranslation } from 'react-i18next';
 import V3CartProgress from '../components/V3CartProgress';
 import MortgageCalculatorModal from '../components/MortgageCalculatorModal';
@@ -13,6 +13,19 @@ import sofa1 from '../../assets/images/The Serpentine Modular Sofa_1.PNG';
 import sofa2 from '../../assets/images/The Serpentine Modular Sofa_2.PNG';
 import apex1 from '../../assets/images/The Apex Geometric Panel.PNG';
 import apex2 from '../../assets/images/The Apex Geometric Panel_2.PNG';
+// V3.2 images
+import mapAddress from '../../assets/images/v3.2/map-address.png';
+import vtour from '../../assets/images/v3.2/vtour.png';
+import bank1 from '../../assets/images/v3.2/b1.png';
+import bank2 from '../../assets/images/v3.2/b2.png';
+import bank3 from '../../assets/images/v3.2/b3.png';
+import bank4 from '../../assets/images/v3.2/b4.png';
+import bank5 from '../../assets/images/v3.2/b5.png';
+import paypalImg from '../../assets/images/v3.2/paypal.png';
+import stripeImg from '../../assets/images/v3.2/stripe.png';
+import razorpayImg from '../../assets/images/v3.2/razorpay.png';
+import apayImg from '../../assets/images/v3.2/apay.png';
+import upiImg from '../../assets/images/v3.2/upi.png';
 
 // Cart items aligned with Shopping cart SKUs
 const cartItems = [
@@ -30,6 +43,19 @@ export default function V3CartCheckout() {
   const [selectedPayment, setSelectedPayment] = useState("paypal");
   const [selectedLoan, setSelectedLoan] = useState("vistaview");
   const [isMortgageModalOpen, setIsMortgageModalOpen] = useState(false);
+  
+  // Address form state
+  const [addressForm, setAddressForm] = useState({
+    fullName: 'Henry Moore',
+    streetAddress: '821, Moore St',
+    city: 'Brentwood',
+    state: 'Tennessee',
+    zipCode: '',
+    country: 'United States',
+    phoneNumber: '',
+    email: ''
+  });
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
   
   // State variables - same as shopping cart
   const [quantities, setQuantities] = useState<{ [key: number]: number }>(
@@ -73,6 +99,8 @@ export default function V3CartCheckout() {
     "usbank", "Goldman Sachs", "J.P.Morgan", "BANK OF AMERICA", "cíti"
   ];
 
+  const bankImages = [bank1, bank2, bank3, bank4, bank5];
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -103,87 +131,286 @@ export default function V3CartCheckout() {
           <div className="lg:col-span-2">
             <div className="gradient-border-mask bg-white rounded-2xl shadow-sm p-6">
               
-              {/* Property Information */}
+              {/* Address Details Form */}
               <div className="mb-8">
-                <h2 
-                  className="text-lg font-medium mb-4 text-left"
-                  style={{ color: 'rgba(0, 66, 54, 1)' }}
-                >
-                  Confirm Details
-              </h2>
-              
-                {/* Three Column Layout */}
-                <div className="grid grid-cols-3 gap-6">
-                  {/* Column 1 - Map Thumbnail, Name and Address in Single Line */}
-                  <div className="flex items-center space-x-4">
-                    {/* Map Thumbnail */}
-                    <div className="w-32 h-20 rounded-lg overflow-hidden relative">
-                      <img 
-                        src="/assets/images/v3.2/map-address.png" 
-                        alt="Property Location Map" 
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                        <MapPin className="w-4 h-4 text-red-500" />
-                      </div>
-                    </div>
-                    
-                    {/* Name and Address */}
-                    <div className="text-left">
-                      <h3 
-                        className="font-bold mb-1"
-                        style={{ color: 'rgba(0, 66, 54, 1)' }}
-                      >
-                        Henry Moore,
-                      </h3>
-                      <p 
-                        className="text-sm"
-                        style={{ color: 'rgba(0, 66, 54, 1)' }}
-                      >
-                        821, Moore St, Brentwood, Tennese
-                      </p>
-                    </div>
-                  </div>
-                  
-                  {/* Column 2 - Plot Number and Square Footage */}
-                  <div className="flex flex-col justify-center">
-                    <p 
-                      className="font-bold mb-1"
-                      style={{ color: 'rgba(0, 66, 54, 1)' }}
-                    >
-                      Plot no. 821
-                    </p>
-                    <p 
-                      className="text-sm"
-                      style={{ color: 'rgba(0, 66, 54, 1)' }}
-                    >
-                      3200 Sq. Ft.
-                    </p>
-                  </div>
-                  
-                  {/* Column 3 - Action Buttons in Single Row */}
-                  <div className="flex flex-row justify-center items-center space-x-3">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 
+                    className="text-lg font-medium text-left"
+                    style={{ color: 'rgba(0, 66, 54, 1)' }}
+                  >
+                    Address Details
+                  </h2>
+                  {!isEditingAddress && (
                     <button 
-                      className="px-4 py-2 border rounded-lg text-sm font-medium hover:bg-gray-50"
+                      onClick={() => setIsEditingAddress(true)}
+                      className="px-4 py-2 border rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
                       style={{ 
                         borderColor: 'rgba(0, 66, 54, 1)',
                         color: 'rgba(0, 66, 54, 1)'
                       }}
                     >
-                      Edit
+                      Edit Address
                     </button>
-                    <button 
-                      className="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center space-x-2"
-                      style={{
-                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                      }}
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>See Model</span>
-                    </button>
+                  )}
+                </div>
+
+                {!isEditingAddress ? (
+                  /* Display Mode */
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Column 1 - Map Thumbnail, Name and Address */}
+                    <div className="flex items-start space-x-4">
+                      {/* Map Thumbnail */}
+                      <div className="w-32 h-20 rounded-lg overflow-hidden relative flex-shrink-0">
+                        <img 
+                          src={mapAddress} 
+                          alt="Property Location Map" 
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                          <MapPin className="w-4 h-4 text-red-500" />
+                        </div>
+                      </div>
+                      
+                      {/* Name and Address */}
+                      <div className="text-left">
+                        <h3 
+                          className="font-bold mb-1"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          {addressForm.fullName}
+                        </h3>
+                        <p 
+                          className="text-sm mb-1"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          {addressForm.streetAddress}
+                        </p>
+                        <p 
+                          className="text-sm"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          {addressForm.city}, {addressForm.state} {addressForm.zipCode}
+                        </p>
+                        {addressForm.phoneNumber && (
+                          <p className="text-sm text-gray-600 mt-1">
+                            {addressForm.phoneNumber}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Column 2 - Additional Details */}
+                    <div className="flex flex-col justify-start">
+                      <p 
+                        className="font-bold mb-1"
+                        style={{ color: 'rgba(0, 66, 54, 1)' }}
+                      >
+                        Plot no. 821
+                      </p>
+                      <p 
+                        className="text-sm mb-2"
+                        style={{ color: 'rgba(0, 66, 54, 1)' }}
+                      >
+                        3200 Sq. Ft.
+                      </p>
+                      <p 
+                        className="text-sm"
+                        style={{ color: 'rgba(0, 66, 54, 1)' }}
+                      >
+                        {addressForm.country}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                </div>
+                ) : (
+                  /* Edit Mode - Address Form */
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Full Name */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          value={addressForm.fullName}
+                          onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          required
+                        />
+                      </div>
+
+                      {/* Phone Number */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          value={addressForm.phoneNumber}
+                          onChange={(e) => setAddressForm({ ...addressForm, phoneNumber: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          placeholder="+1 (555) 123-4567"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Street Address */}
+                    <div>
+                      <label 
+                        className="block text-sm font-medium mb-2"
+                        style={{ color: 'rgba(0, 66, 54, 1)' }}
+                      >
+                        Street Address *
+                      </label>
+                      <input
+                        type="text"
+                        value={addressForm.streetAddress}
+                        onChange={(e) => setAddressForm({ ...addressForm, streetAddress: e.target.value })}
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                        placeholder="Street address, P.O. box, company name"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* City */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          City *
+                        </label>
+                        <input
+                          type="text"
+                          value={addressForm.city}
+                          onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          required
+                        />
+                      </div>
+
+                      {/* State */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          State *
+                        </label>
+                        <input
+                          type="text"
+                          value={addressForm.state}
+                          onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          required
+                        />
+                      </div>
+
+                      {/* Zip Code */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          Zip Code *
+                        </label>
+                        <input
+                          type="text"
+                          value={addressForm.zipCode}
+                          onChange={(e) => setAddressForm({ ...addressForm, zipCode: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          placeholder="12345"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Country */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          Country *
+                        </label>
+                        <input
+                          type="text"
+                          value={addressForm.country}
+                          onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          required
+                        />
+                      </div>
+
+                      {/* Email */}
+                      <div>
+                        <label 
+                          className="block text-sm font-medium mb-2"
+                          style={{ color: 'rgba(0, 66, 54, 1)' }}
+                        >
+                          Email (Optional)
+                        </label>
+                        <input
+                          type="email"
+                          value={addressForm.email}
+                          onChange={(e) => setAddressForm({ ...addressForm, email: e.target.value })}
+                          className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          style={{ borderColor: 'rgba(0, 66, 54, 0.3)' }}
+                          placeholder="your.email@example.com"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Form Actions */}
+                    <div className="flex justify-end space-x-3 pt-4">
+                      <button
+                        onClick={() => setIsEditingAddress(false)}
+                        className="px-6 py-2 border rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                        style={{ 
+                          borderColor: 'rgba(0, 66, 54, 1)',
+                          color: 'rgba(0, 66, 54, 1)'
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => {
+                          // Validate required fields
+                          if (!addressForm.fullName || !addressForm.streetAddress || !addressForm.city || 
+                              !addressForm.state || !addressForm.zipCode || !addressForm.country || !addressForm.phoneNumber) {
+                            showGlobalToast('Please fill in all required fields');
+                            return;
+                          }
+                          setIsEditingAddress(false);
+                          showGlobalToast('Address updated successfully');
+                        }}
+                        className="px-6 py-2 rounded-lg text-sm font-medium text-white transition-colors"
+                        style={{
+                          background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+                        }}
+                      >
+                        Save Address
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Vista View Loan */}
               <div className="mb-8">
@@ -196,7 +423,7 @@ export default function V3CartCheckout() {
                      <div className="col-span-4 flex items-center space-x-3">
                        <div className="w-8 h-8 rounded flex items-center justify-center">
                          <img 
-                           src="/assets/images/v3.2/vtour.png" 
+                           src={vtour} 
                            alt="Vista View Icon" 
                            className="w-full h-full object-contain"
                   />
@@ -265,7 +492,7 @@ export default function V3CartCheckout() {
                         <div className="flex flex-col items-center justify-center mr-4">
                           <div className="w-16 h-16 flex items-center justify-center">
                             <img 
-                              src="/assets/images/v3.2/b1.png" 
+                              src={bank1} 
                               alt="Wells Fargo" 
                               className="w-full h-full object-contain"
                             />
@@ -293,7 +520,7 @@ export default function V3CartCheckout() {
                         <div className="flex flex-col items-center justify-center mr-4">
                           <div className="w-16 h-16 flex items-center justify-center">
                             <img 
-                              src="/assets/images/v3.2/b2.png" 
+                              src={bank2} 
                               alt="Bank of America" 
                               className="w-full h-full object-contain"
                             />
@@ -349,35 +576,35 @@ export default function V3CartCheckout() {
                         <div className="w-8 h-8 flex items-center justify-center">
                           {method.id === 'paypal' && (
                             <img 
-                              src="/assets/images/v3.2/paypal.png" 
+                              src={paypalImg} 
                               alt="PayPal" 
                               className="w-full h-full object-contain"
                             />
                           )}
                           {method.id === 'stripe' && (
                             <img 
-                              src="/assets/images/v3.2/stripe.png" 
+                              src={stripeImg} 
                               alt="Stripe" 
                               className="w-full h-full object-contain"
                             />
                           )}
                           {method.id === 'razorpay' && (
                             <img 
-                              src="/assets/images/v3.2/razorpay.png" 
+                              src={razorpayImg} 
                               alt="Razorpay" 
                               className="w-full h-full object-contain"
                             />
                           )}
                           {method.id === 'apple' && (
                             <img 
-                              src="/assets/images/v3.2/apay.png" 
+                              src={apayImg} 
                               alt="Apple Pay" 
                               className="w-full h-full object-contain"
                             />
                           )}
                           {method.id === 'upi' && (
                             <img 
-                              src="/assets/images/v3.2/upi.png" 
+                              src={upiImg} 
                               alt="UPI Pay" 
                               className="w-full h-full object-contain"
                             />
@@ -415,7 +642,7 @@ export default function V3CartCheckout() {
                     >
                       <div className="w-12 h-12 flex items-center justify-center">
                         <img 
-                          src={`/assets/images/v3.2/b${bankNumber}.png`}
+                          src={bankImages[bankNumber - 1]}
                           alt={`Bank ${bankNumber}`}
                           className="w-full h-full object-contain"
                         />
