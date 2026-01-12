@@ -7,6 +7,9 @@ import { MinusIcon, PlusIcon } from '../../../../../assets/icons/CommonIcons';
 import { MobilePropertyWizardProvider, useMobilePropertyWizard, useMobilePropertyWizardStorage } from './MobilePropertyWizardContext';
 import { useMasterData } from '../hooks/useMasterDataContext';
 import Skeleton from '@mui/material/Skeleton';
+import { beautifyContent, BeautifyContentRequest } from '../../../../../utils/api';
+import { showGlobalToast } from '../../../../../utils/toast';
+import { Sparkles } from 'lucide-react';
 // Inline skeleton loader for property details loading state
 const PropertyDetailsSkeleton: React.FC = () => (
   <div className="bg-white min-h-screen flex flex-col animate-pulse">
@@ -74,6 +77,7 @@ const PropertyInfoPageInner: React.FC = () => {
   const nameRef = useRef<HTMLInputElement>(null);
   const priceRef = useRef<HTMLInputElement>(null);
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+  const [isBeautifying, setIsBeautifying] = useState(false);
 
   // Debug: Check if context data is received
   console.log('PropertyInfoPage: Component rendered with id:', id);
@@ -391,6 +395,38 @@ const PropertyInfoPageInner: React.FC = () => {
     // Clear validation error when user starts typing
     if (validationErrors[name]) {
       setValidationErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleBeautify = async () => {
+    if (!form.details?.trim()) {
+      showGlobalToast('Please enter some content to beautify', 3000);
+      return;
+    }
+
+    setIsBeautifying(true);
+    try {
+      const request: BeautifyContentRequest = {
+        content: form.details.trim(),
+        basis: 'professional',
+      };
+
+      const response = await beautifyContent(request);
+      
+      if (response.status && response.data) {
+        setForm((prev: typeof form) => ({
+          ...prev,
+          details: response.data.beautified_content,
+        }));
+        showGlobalToast('Content beautified successfully!', 3000);
+      } else {
+        showGlobalToast(response.message || 'Failed to beautify content', 3000);
+      }
+    } catch (error: any) {
+      console.error('Error beautifying content:', error);
+      showGlobalToast(error?.message || 'Failed to beautify content', 4000);
+    } finally {
+      setIsBeautifying(false);
     }
   };
 
@@ -827,6 +863,16 @@ const PropertyInfoPageInner: React.FC = () => {
             className="w-full border rounded-lg text-lg bg-white min-h-[100px] p-4"
             placeholder="Write about the property"
           />
+          <div className="mt-2 flex justify-end">
+            <button
+              onClick={handleBeautify}
+              disabled={isBeautifying || !form.details?.trim()}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#004236] to-[#007E67] hover:opacity-90 text-white rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg text-sm"
+            >
+              <Sparkles size={16} />
+              {isBeautifying ? 'Beautifying...' : 'Beautify with AI'}
+            </button>
+          </div>
         </div>
 
         {/* Property Status, Listing Type, Mortgage Type */}

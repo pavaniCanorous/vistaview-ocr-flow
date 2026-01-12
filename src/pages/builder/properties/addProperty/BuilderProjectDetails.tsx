@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useMasterData } from '../../../agent/properties/addProperty/hooks/useMasterDataContext';
 import Skeleton from '@mui/material/Skeleton';
-import { Calendar } from 'lucide-react';
+import { Calendar, Sparkles } from 'lucide-react';
+import { beautifyContent, BeautifyContentRequest } from '../../../../utils/api';
+import { showGlobalToast } from '../../../../utils/toast';
 
 interface BuilderProjectDetailsProps {
   initialValues?: any;
@@ -63,6 +65,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
   const { masterData, loading: masterDataLoading, fetchMasterData } = useMasterData();
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+  const [isBeautifying, setIsBeautifying] = useState(false);
   
   // Dropdown states
   const [showConstructionStatusDropdown, setShowConstructionStatusDropdown] = useState(false);
@@ -146,6 +149,38 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
     setForm((prev: typeof form) => ({ ...prev, [name]: value }));
     if (validationErrors[name]) {
       setValidationErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleBeautify = async () => {
+    if (!form.details.trim()) {
+      showGlobalToast('Please enter some content to beautify', 3000);
+      return;
+    }
+
+    setIsBeautifying(true);
+    try {
+      const request: BeautifyContentRequest = {
+        content: form.details.trim(),
+        basis: 'professional',
+      };
+
+      const response = await beautifyContent(request);
+      
+      if (response.status && response.data) {
+        setForm((prev: typeof form) => ({
+          ...prev,
+          details: response.data.beautified_content,
+        }));
+        showGlobalToast('Content beautified successfully!', 3000);
+      } else {
+        showGlobalToast(response.message || 'Failed to beautify content', 3000);
+      }
+    } catch (error: any) {
+      console.error('Error beautifying content:', error);
+      showGlobalToast(error?.message || 'Failed to beautify content', 4000);
+    } finally {
+      setIsBeautifying(false);
     }
   };
 
@@ -527,6 +562,19 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
             className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
             placeholder="Enter project description"
           />
+          <div className="mt-2 flex justify-end">
+            <button
+              onClick={handleBeautify}
+              disabled={isBeautifying || !form.details.trim()}
+              className="flex items-center gap-2 px-4 py-2 text-white rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+              style={{
+                background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+              }}
+            >
+              <Sparkles size={18} />
+              {isBeautifying ? 'Beautifying...' : 'Beautify with AI'}
+            </button>
+          </div>
         </div>
       </div>
 

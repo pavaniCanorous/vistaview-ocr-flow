@@ -872,6 +872,34 @@ export const sendToGeminiAI = async (message: string, context?: string): Promise
 };
 
 /**
+ * Ask question using the new API endpoint
+ * @param {string} question - The question to ask
+ * @param {number} topK - Number of top results to return (default: 3)
+ * @returns {Promise<{answer: string, sources: string[]}>} - Response with answer and sources
+ */
+export const askQuestion = async (question: string, topK: number = 3): Promise<{answer: string, sources: string[]}> => {
+  try {
+    const response = await axios.post('http://localhost:8004/ask', {
+      question: question,
+      top_k: topK
+    }, {
+      headers: {
+        'accept': 'application/json',
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return {
+      answer: response.data.answer || 'I apologize, but I could not process your request at the moment.',
+      sources: response.data.sources || []
+    };
+  } catch (error) {
+    console.error('Ask API error:', error);
+    throw error;
+  }
+};
+
+/**
  * Search properties based on location and other criteria
  * @param {string} location - Location to search for (e.g., "New York", "Brooklyn")
  * @param {object} filters - Additional filters like price, beds, baths

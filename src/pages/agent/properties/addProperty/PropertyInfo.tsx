@@ -3,6 +3,9 @@ import { useParams } from 'react-router-dom';
 import api from '../../../../utils/api';
 import { useMasterData } from './hooks/useMasterDataContext';
 import Skeleton from '@mui/material/Skeleton'; // or your own skeleton loader
+import { beautifyContent, BeautifyContentRequest } from '../../../../utils/api';
+import { showGlobalToast } from '../../../../utils/toast';
+import { Sparkles } from 'lucide-react';
 
 // Temporary arrays for dropdowns and checkboxes
 const lotSizeUnits = ['Sq. Ft.', 'Sq. M.', 'Acres'];
@@ -25,6 +28,7 @@ const PropertyInfo: React.FC<PropertyInfoProps> = ({ initialValues = {}, onBack,
   const nameRef = useRef<HTMLInputElement>(null);
   const priceRef = useRef<HTMLInputElement>(null);
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+  const [isBeautifying, setIsBeautifying] = useState(false);
 
   const [form, setForm] = useState({
     name : "",
@@ -148,6 +152,38 @@ const PropertyInfo: React.FC<PropertyInfoProps> = ({ initialValues = {}, onBack,
       console.log('PropertyInfo: handleNext called with form data:', form);
       console.log('PropertyInfo: propertyStatus in form:', form.propertyStatus);
       onNext(form);
+    }
+  };
+
+  const handleBeautify = async () => {
+    if (!form.details.trim()) {
+      showGlobalToast('Please enter some content to beautify', 3000);
+      return;
+    }
+
+    setIsBeautifying(true);
+    try {
+      const request: BeautifyContentRequest = {
+        content: form.details.trim(),
+        basis: 'professional',
+      };
+
+      const response = await beautifyContent(request);
+      
+      if (response.status && response.data) {
+        setForm((prev: typeof form) => ({
+          ...prev,
+          details: response.data.beautified_content,
+        }));
+        showGlobalToast('Content beautified successfully!', 3000);
+      } else {
+        showGlobalToast(response.message || 'Failed to beautify content', 3000);
+      }
+    } catch (error: any) {
+      console.error('Error beautifying content:', error);
+      showGlobalToast(error?.message || 'Failed to beautify content', 4000);
+    } finally {
+      setIsBeautifying(false);
     }
   };
 
@@ -344,7 +380,19 @@ const PropertyInfo: React.FC<PropertyInfoProps> = ({ initialValues = {}, onBack,
       <div className="mb-6">
         <div className="font-bold text-base mb-2">Describe the property</div>
         <label className="block text-sm font-semibold mb-1">Details</label>
-        <textarea name="details" value={form.details} onChange={handleChange} className="w-full border border-[#E5E7EB] rounded px-3 py-2 min-h-[120px] focus:outline-none focus:ring-2 focus:ring-[#007E67]" />
+        <div className="relative">
+          <textarea name="details" value={form.details} onChange={handleChange} className="w-full border border-[#E5E7EB] rounded px-3 py-2 min-h-[120px] focus:outline-none focus:ring-2 focus:ring-[#007E67]" />
+          <div className="mt-2 flex justify-end">
+            <button
+              onClick={handleBeautify}
+              disabled={isBeautifying || !form.details.trim()}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#004236] to-[#007E67] hover:opacity-90 text-white rounded font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+            >
+              <Sparkles size={18} />
+              {isBeautifying ? 'Beautifying...' : 'Beautify with AI'}
+            </button>
+          </div>
+        </div>
       </div>
       
       {/* Building Details */}

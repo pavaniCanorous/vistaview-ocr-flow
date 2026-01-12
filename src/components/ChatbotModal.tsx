@@ -7,7 +7,7 @@ import voiceChatIcon from '../assets/images/v3.2/voicechaticon.png';
 import { useChatbot } from '../contexts/ChatbotContext';
 import { useCart } from '../contexts/CartContext';
 import VoiceToVoiceModal from './VoiceToVoiceModal';
-import { sendToGeminiAI, searchProperties, transcribeAudio, extractPropertyQueryAI, AIPropertyExtraction } from '../utils/api';
+import { sendToGeminiAI, searchProperties, transcribeAudio, extractPropertyQueryAI, AIPropertyExtraction, askQuestion } from '../utils/api';
 import api from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { showGlobalToast } from '../utils/toast';
@@ -349,6 +349,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
   
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(FALLBACK_COUNTRIES.find(c => c.country_code === 'in') || FALLBACK_COUNTRIES[0]);
   const [countries] = useState<Country[]>(FALLBACK_COUNTRIES);
+  const [useNewApi, setUseNewApi] = useState<boolean>(false); // Toggle for new API endpoint
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -1851,6 +1852,57 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
         return;
       }
 
+      // If new API toggle is ON, use new API for all queries (bypass product/property detection)
+      if (useNewApi) {
+        console.log('Using new API endpoint:', { question: currentMessage });
+        
+        try {
+          const response = await askQuestion(currentMessage, 3);
+          
+          // Check if request was cancelled
+          if (abortController.signal.aborted) {
+            console.log('Request cancelled');
+            return;
+          }
+          
+          console.log('Received new API response:', response);
+          
+          // Format response with sources if available
+          let responseText = response.answer;
+          if (response.sources && response.sources.length > 0) {
+            responseText += '\n\n*Sources:*\n';
+            response.sources.forEach((source, index) => {
+              const truncatedSource = source.length > 200 ? source.substring(0, 200) + '...' : source;
+              responseText += `${index + 1}. ${truncatedSource}\n`;
+            });
+          }
+          
+          const cleanedResponseText = cleanResponseFormatting(responseText);
+          
+          const aiResponse: Message = {
+            id: (Date.now() + 1).toString(),
+            text: cleanedResponseText,
+            isUser: false,
+            timestamp: new Date()
+          };
+          
+          setMessages(prev => [...prev, aiResponse]);
+          setIsTyping(false);
+          return;
+        } catch (error) {
+          console.error('Error calling new API:', error);
+          const errorResponse: Message = {
+            id: (Date.now() + 1).toString(),
+            text: cleanResponseFormatting(`I apologize, but I'm having trouble connecting to the AI service right now. Please check your internet connection and try again.`),
+            isUser: false,
+            timestamp: new Date()
+          };
+          setMessages(prev => [...prev, errorResponse]);
+          setIsTyping(false);
+          return;
+        }
+      }
+
       // FIRST: Handle ecommerce intents immediately (prevents Gemini from hijacking flows like "pay with card")
       const earlyEcommerceIntent = detectEcommerceIntent(currentMessage);
       if (earlyEcommerceIntent) {
@@ -1948,7 +2000,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
         setMessages(prev => [...prev, propertyResponse]);
         recordShownProperties(propertyResponse.properties);
       } else {
-        // Regular AI response for non-property queries
+        // Regular AI response for non-property queries (current flow)
         const conversationContext = messages
           .slice(-5) // Last 5 messages for context
           .map(msg => `${msg.isUser ? 'User' : 'Assistant'}: ${msg.text}`)
@@ -2111,12 +2163,33 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
               VistaView AI
             </h2>
           </div>
-          <button
-            onClick={onClose}
-            className="text-white hover:text-gray-200 transition-colors text-2xl font-light p-1"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-3">
+            {/* Toggle Button */}
+            <div className="flex items-center gap-2">
+              <span className="text-white text-xs">New API</span>
+              <button
+                onClick={() => setUseNewApi(!useNewApi)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-green-700 ${
+                  useNewApi ? 'bg-green-400' : 'bg-gray-300'
+                }`}
+                role="switch"
+                aria-checked={useNewApi}
+                aria-label="Toggle new API"
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    useNewApi ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-white hover:text-gray-200 transition-colors text-2xl font-light p-1"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Messages Container */}
