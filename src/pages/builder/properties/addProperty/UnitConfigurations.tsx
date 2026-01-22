@@ -13,6 +13,9 @@ interface UnitConfiguration {
   totalUnits: string;
   towers: string;
   price: string;
+  bedrooms: string;
+  halfBathrooms: string;
+  fullBathrooms: string;
   available: number;
   reserved: number;
   sold: number;
@@ -44,6 +47,9 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
     totalUnits: '',
     towers: '',
     price: '',
+    bedrooms: '',
+    halfBathrooms: '',
+    fullBathrooms: '',
   });
 
   // Building Details state
@@ -141,6 +147,9 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
       totalUnits: '',
       towers: '',
       price: '',
+      bedrooms: '',
+      halfBathrooms: '',
+      fullBathrooms: '',
     });
   };
 
@@ -158,6 +167,9 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
       totalUnits: form.totalUnits,
       towers: form.towers,
       price: form.price,
+      bedrooms: form.bedrooms,
+      halfBathrooms: form.halfBathrooms,
+      fullBathrooms: form.fullBathrooms,
       available: 0,
       reserved: 0,
       sold: 0,
@@ -179,6 +191,9 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
         totalUnits: config.totalUnits,
         towers: config.towers,
         price: config.price,
+        bedrooms: config.bedrooms || '',
+        halfBathrooms: config.halfBathrooms || '',
+        fullBathrooms: config.fullBathrooms || '',
       });
       setUnitConfigurations(unitConfigurations.filter((c) => c.id !== id));
     }
@@ -389,6 +404,54 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
             </div>
           </div>
 
+          {/* Bedrooms */}
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">
+              Bedrooms
+            </label>
+            <input
+              type="number"
+              name="bedrooms"
+              value={form.bedrooms}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              placeholder="e.g., 2"
+              min="0"
+            />
+          </div>
+
+          {/* Half Bathrooms */}
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">
+              Half Bathrooms
+            </label>
+            <input
+              type="number"
+              name="halfBathrooms"
+              value={form.halfBathrooms}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              placeholder="e.g., 0"
+              min="0"
+            />
+          </div>
+
+          {/* Full Bathrooms */}
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-2">
+              Full Bathrooms
+            </label>
+            <input
+              type="number"
+              name="fullBathrooms"
+              value={form.fullBathrooms}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              placeholder="e.g., 2"
+              min="0"
+            />
+          </div>
+
           {/* Set your price - Price Starts from */}
           <div className="col-span-3">
             <h4 className="text-xl text-gray-900 mb-1">Set your price</h4>
@@ -458,6 +521,19 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                   <div>
                     Towers : <span className="font-bold text-gray-900">{config.towers}</span>
                   </div>
+                  {config.bedrooms && (
+                    <div>
+                      Bedrooms : <span className="font-bold text-gray-900">{config.bedrooms}</span>
+                    </div>
+                  )}
+                  {(config.fullBathrooms || config.halfBathrooms) && (
+                    <div>
+                      Bathrooms : <span className="font-bold text-gray-900">
+                        {config.fullBathrooms || '0'} Full
+                        {config.halfBathrooms && parseInt(config.halfBathrooms) > 0 && `, ${config.halfBathrooms} Half`}
+                      </span>
+                    </div>
+                  )}
                   <div className="font-bold text-[#16634a]">
                     Rs. {config.price} Onwards
                   </div>

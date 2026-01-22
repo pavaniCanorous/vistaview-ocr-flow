@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PROPERTY_API_BASE_URL } from '../../../../config/api.config';
 
 interface UnitInventoryItem {
   id: string;
@@ -8,6 +9,7 @@ interface UnitInventoryItem {
   unitNo: string;
   exactPrice: string;
   status: 'Available' | 'Reserved' | 'Sold';
+  facing?: string;
   selected?: boolean;
 }
 
@@ -32,19 +34,90 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [showTowerDropdown, setShowTowerDropdown] = useState<{ [key: string]: boolean }>({});
   const [showStatusDropdown, setShowStatusDropdown] = useState<{ [key: string]: boolean }>({});
+  const [showFacingDropdown, setShowFacingDropdown] = useState<{ [key: string]: boolean }>({});
+  const [facingTypes, setFacingTypes] = useState<{ id: string; value: string }[]>([]);
+  const [loadingFacingTypes, setLoadingFacingTypes] = useState(false);
   const itemsPerPage = 10;
 
   const towerDropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const statusDropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const facingDropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
   const towerOptions = ['Tower 1', 'Tower 2', 'Tower 3', 'Tower 4', 'Tower 5'];
   const statusOptions: ('Available' | 'Reserved' | 'Sold')[] = ['Available', 'Reserved', 'Sold'];
+
+  // Fetch facing types from API
+  useEffect(() => {
+    if (isOpen && facingTypes.length === 0) {
+      setLoadingFacingTypes(true);
+      const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+      const authHeader = token ? `Bearer ${token}` : '';
+      
+      fetch(`${PROPERTY_API_BASE_URL}/api/v1/common/master/list/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authHeader ? { Authorization: authHeader } : {}),
+        },
+        body: JSON.stringify({ tables: ['facingtype'] }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          // Handle different response formats
+          // Expected format: { status: true, data: { facingtype: [{ id, value }, ...] } }
+          // Or: { facingtype: [{ id, value }, ...] }
+          let facingTypesData = null;
+          
+          if (data.status && data.data) {
+            // Response format: { status: true, data: { facingtype: [...] } }
+            if (data.data.facingtype && Array.isArray(data.data.facingtype)) {
+              facingTypesData = data.data.facingtype;
+            } else if (Array.isArray(data.data)) {
+              // Response format: { status: true, data: [...] }
+              facingTypesData = data.data;
+            }
+          } else if (data.facingtype && Array.isArray(data.facingtype)) {
+            // Direct facingtype key: { facingtype: [...] }
+            facingTypesData = data.facingtype;
+          } else if (data.data?.facingtype && Array.isArray(data.data.facingtype)) {
+            // Nested facingtype in data
+            facingTypesData = data.data.facingtype;
+          } else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
+            // Try to find facingtype in data object
+            const keys = Object.keys(data.data);
+            if (keys.length > 0 && Array.isArray(data.data[keys[0]])) {
+              facingTypesData = data.data[keys[0]];
+            }
+          }
+          
+          if (facingTypesData && Array.isArray(facingTypesData)) {
+            // Normalize the data to ensure it has id and value properties
+            const normalized = facingTypesData.map((item: any) => ({
+              id: item.id || '',
+              value: item.value || item.name || '',
+            }));
+            setFacingTypes(normalized);
+          }
+        })
+        .catch((error) => {
+          console.error('Error fetching facing types:', error);
+        })
+        .finally(() => {
+          setLoadingFacingTypes(false);
+        });
+    }
+  }, [isOpen, facingTypes.length]);
 
   // Initialize inventory data
   useEffect(() => {
     if (isOpen) {
       if (initialInventory.length > 0) {
-        setInventory(initialInventory);
+        // Normalize facing values - ensure they're strings (IDs), not objects
+        const normalizedInventory = initialInventory.map((item) => ({
+          ...item,
+          facing: typeof item.facing === 'string' ? item.facing : (item.facing?.id || ''),
+        }));
+        setInventory(normalizedInventory);
       } else {
         // Generate default inventory items
         const defaultInventory: UnitInventoryItem[] = Array.from({ length: totalUnits }, (_, i) => ({
@@ -54,6 +127,7 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
           unitNo: `SKY${String(i + 1).padStart(3, '0')}`,
           exactPrice: '3,96,00,00',
           status: i % 3 === 0 ? 'Available' : i % 3 === 1 ? 'Reserved' : 'Sold',
+          facing: '',
           selected: false,
         }));
         setInventory(defaultInventory);
@@ -78,13 +152,19 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
           setShowStatusDropdown((prev) => ({ ...prev, [key]: false }));
         }
       });
+
+      Object.keys(showFacingDropdown).forEach((key) => {
+        if (showFacingDropdown[key] && facingDropdownRefs.current[key] && !facingDropdownRefs.current[key]?.contains(target)) {
+          setShowFacingDropdown((prev) => ({ ...prev, [key]: false }));
+        }
+      });
     }
 
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
-  }, [isOpen, showTowerDropdown, showStatusDropdown]);
+  }, [isOpen, showTowerDropdown, showStatusDropdown, showFacingDropdown]);
 
   if (!isOpen) return null;
 
@@ -125,6 +205,7 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
       unitNo: `SKY${String(i + 1).padStart(3, '0')}`,
       exactPrice: '3,96,00,00',
       status: 'Available',
+      facing: '',
       selected: false,
     }));
     setInventory(defaultInventory);
@@ -238,6 +319,7 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
                   <th className="px-4 py-3 text-left font-semibold text-gray-700">UNIT NO.</th>
                   <th className="px-4 py-3 text-left font-semibold text-gray-700 w-40">EXACT PRICE</th>
                   <th className="px-4 py-3 text-left font-semibold text-gray-700">STATUS</th>
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">FACING</th>
                 </tr>
               </thead>
               <tbody>
@@ -341,6 +423,52 @@ const UnitInventoryModal: React.FC<UnitInventoryModalProps> = ({
                                 className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
                               >
                                 {status}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowFacingDropdown((prev) => ({
+                              ...prev,
+                              [item.id]: !prev[item.id],
+                            }))
+                          }
+                          className="w-full text-left border border-gray-300 rounded px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                          disabled={loadingFacingTypes}
+                        >
+                          {(() => {
+                            if (loadingFacingTypes) {
+                              return 'Loading...';
+                            }
+                            // Ensure facing is always a string ID
+                            const facingId = typeof item.facing === 'string' ? item.facing : (item.facing?.id || '');
+                            const facingType = facingTypes.find((f) => f.id === facingId);
+                            return facingType?.value || 'Select Facing';
+                          })()}
+                          <span className="float-right">▼</span>
+                        </button>
+                        {showFacingDropdown[item.id] && !loadingFacingTypes && (
+                          <div
+                            ref={(el) => (facingDropdownRefs.current[item.id] = el)}
+                            className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto"
+                          >
+                            {facingTypes.map((facing) => (
+                              <button
+                                key={facing.id}
+                                type="button"
+                                onClick={() => {
+                                  handleInputChange(item.id, 'facing', facing.id);
+                                  setShowFacingDropdown((prev) => ({ ...prev, [item.id]: false }));
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                              >
+                                {facing.value}
                               </button>
                             ))}
                           </div>

@@ -193,6 +193,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
         unit_no: unit.unitNo || '',
         price: parsePrice(unit.exactPrice) || parsePrice(config.price),
         status: unit.status?.toLowerCase() || 'available',
+        facing: unit.facing || null,
       }));
 
       // Parse towers (can be string or array)
@@ -212,6 +213,9 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
         units_to_configure: parseInt(config.totalUnits) || null,
         towers: towers,
         price: parsePrice(config.price),
+        bedrooms: config.bedrooms ? parseInt(config.bedrooms) : null,
+        full_bathrooms: config.fullBathrooms ? parseInt(config.fullBathrooms) : null,
+        half_bathrooms: config.halfBathrooms ? parseInt(config.halfBathrooms) : null,
         unit_details: unitDetails.length > 0 ? unitDetails : undefined,
       };
     });
@@ -931,6 +935,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
         unitNo: unit.unit_no || '',
         exactPrice: unit.price?.toString() || price,
         status: unit.status || 'available',
+        facing: unit.facing || '',
       }));
 
       // Transform photos
@@ -977,6 +982,9 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
         totalUnits: config.units_to_configure?.toString() || '',
         towers: config.towers || [],
         price: price,
+        bedrooms: config.bedrooms?.toString() || '',
+        halfBathrooms: config.half_bathrooms?.toString() || '',
+        fullBathrooms: config.full_bathrooms?.toString() || '',
         property_photos: photos,
         property_videos: videos,
         property_floorplans: floorplans,
