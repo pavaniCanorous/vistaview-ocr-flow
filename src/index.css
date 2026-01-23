@@ -10,6 +10,8 @@
   --text-surface: #111827;
   --green-gradient: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
   --gold-gradient: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  /* Light yellow for hyperlinks in dark mode */
+  --Light-yellow: rgba(226, 221, 184, 1);
 }
 
 .dark {
@@ -70,6 +72,32 @@ body {
 .dark body {
   background-color: #111827;
   color: #f9fafb;
+}
+
+/* Dark mode hyperlink color */
+.dark a,
+.dark a:visited {
+  color: var(--Light-yellow, rgba(226, 221, 184, 1));
+}
+
+.dark a:hover {
+  color: var(--Light-yellow, rgba(226, 221, 184, 1));
+}
+
+/* Dark mode for modal links - buttons styled as links (Create a new account, Sign in, etc.) */
+.dark button.text-primary-color,
+.dark button[class*="text-[#16634a]"],
+.dark button[class*="text-emerald"],
+.dark .text-primary-color:not(input):not(textarea):not(select),
+.dark [class*="text-[#16634a]"]:not(input):not(textarea):not(select):not(span):not(div),
+.dark [class*="text-emerald-800"]:not(input):not(textarea):not(select) {
+  color: var(--Light-yellow, rgba(226, 221, 184, 1)) !important;
+}
+
+.dark button.text-primary-color:hover,
+.dark button[class*="text-[#16634a]"]:hover,
+.dark button[class*="text-emerald"]:hover {
+  color: var(--Light-yellow, rgba(226, 221, 184, 1)) !important;
 }
 
 /* Surface background utility - white in light mode, sec-green in dark mode */
@@ -164,6 +192,13 @@ body {
 .dark [style*="linear-gradient(111.83deg, #004236"],
 .dark [style*="gradient(111.83deg, #004236"] {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%) !important;
+}
+
+/* Green text for buttons with green gradient backgrounds in dark mode */
+.dark button[style*="linear-gradient(111.83deg, #004236"],
+.dark button[style*="gradient(111.83deg, #004236"],
+.dark button[style*="linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)"] {
+  color: #004236 !important;
 }
 
 /* Replace green gradient text (with background-clip) with gold in dark mode */
@@ -272,6 +307,7 @@ body {
 
 .dark .form-submit-button {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  color: #004236 !important;
 }
 
 
@@ -293,6 +329,7 @@ body {
 
 .dark .confirm-button {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  color: #004236 !important;
 }
 
 .text-primary-color {
@@ -327,6 +364,145 @@ body {
 /* General form input styling */
 .form-input {
   border-radius: 10px;
+}
+
+/* Shared surface class for login fields (professional dropdown, country code box) */
+.login-field-surface {
+  /* light mode: keep existing styling via Tailwind classes */
+}
+
+/* Dark mode: make login field surfaces match text field background & text color */
+.dark .login-field-surface {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
+}
+
+.dark .login-field-surface span {
+  color: #ffffff !important;
+}
+
+/* Dark mode styles for all text inputs, dropdowns, and textareas */
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="password"],
+.dark input[type="number"],
+.dark input[type="tel"],
+.dark input[type="url"],
+.dark input[type="search"],
+.dark input[type="date"],
+.dark input[type="time"],
+.dark input[type="datetime-local"],
+.dark input:not([type]),
+.dark textarea,
+.dark select {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
+}
+
+/* Ensure placeholder text is visible in dark mode */
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Chatbot textarea text color override for dark mode - ensure text is always white */
+.dark textarea.text-gray-800,
+.dark textarea.text-emerald-900,
+.dark textarea[class*="text-gray-800"],
+.dark textarea[class*="text-emerald-900"],
+.dark textarea[class*="placeholder-emerald"],
+.dark textarea[class*="placeholder-gray"],
+.dark textarea.bg-transparent,
+.dark textarea[class*="bg-transparent"] {
+  color: #ffffff !important;
+}
+
+/* Chatbot textarea placeholder color override for dark mode */
+.dark textarea.text-emerald-900::placeholder,
+.dark textarea[class*="text-emerald-900"]::placeholder,
+.dark textarea[class*="placeholder-emerald"]::placeholder,
+.dark textarea[class*="placeholder-emerald-900"]::placeholder {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Chatbot input container background in dark mode (bg-white/95 containers) */
+.dark [class*="bg-white"][class*="/95"],
+.dark div[class*="bg-white"][class*="/95"],
+.dark div[class*="rounded"][class*="bg-white"],
+.dark form[class*="gold-gradient-frame"] div[class*="bg-white"],
+.dark form[class*="gold-gradient-frame"] div[class*="rounded"] {
+  background: rgba(0, 66, 54, 1) !important;
+}
+
+/* Ensure textarea inside chatbot containers has white text in dark mode */
+.dark [class*="bg-white"][class*="/95"] textarea,
+.dark div[class*="bg-white"][class*="/95"] textarea,
+.dark div[class*="rounded"][class*="bg-white"] textarea,
+.dark form[class*="gold-gradient-frame"] textarea,
+.dark form[class*="gold-gradient-frame"] div textarea {
+  color: #ffffff !important;
+}
+
+.dark [class*="bg-white"][class*="/95"] textarea::placeholder,
+.dark div[class*="bg-white"][class*="/95"] textarea::placeholder,
+.dark div[class*="rounded"][class*="bg-white"] textarea::placeholder,
+.dark form[class*="gold-gradient-frame"] textarea::placeholder {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Dark mode styles for select option elements */
+.dark select option {
+  background: rgba(0, 66, 54, 1);
+  color: #ffffff;
+}
+
+/* Dark mode styles for custom dropdown containers (only dropdown menus, not all white cards) */
+/* UnitInventoryModal + similar dropdown lists: absolute, white, bordered, scrollable */
+.dark div.absolute.bg-white.max-h-56.overflow-y-auto,
+.dark div.absolute.bg-white.max-h-56.overflow-y-auto.border {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
+}
+
+/* Profile dropdown menus (AgentMenu & BuyerMenu) */
+.dark .absolute.right-0.mt-2.w-64.bg-white.rounded-2xl {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
+}
+
+/* Dark mode styles for custom dropdown buttons (field button that opens BottomSelectField modal) */
+.dark .w-full.border.rounded-lg.text-lg.bg-white {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
+}
+
+/* Options inside UnitInventoryModal-style dropdowns */
+.dark div.absolute.bg-white.max-h-56.overflow-y-auto button.w-full.text-left {
+  color: #ffffff !important;
+}
+
+.dark div.absolute.bg-white.max-h-56.overflow-y-auto button.w-full.text-left:hover {
+  background: rgba(0, 66, 54, 0.8) !important;
+  color: #ffffff !important;
+}
+
+/* Options inside AgentMenu / BuyerMenu profile dropdowns */
+.dark .absolute.right-0.mt-2.w-64.bg-white.rounded-2xl button.hover\:bg-gray-50,
+.dark .absolute.right-0.mt-2.w-64.bg-white.rounded-2xl button[class*="hover:bg-gray-50"] {
+  color: #ffffff !important;
+}
+
+.dark .absolute.right-0.mt-2.w-64.bg-white.rounded-2xl button.hover\:bg-gray-50:hover,
+.dark .absolute.right-0.mt-2.w-64.bg-white.rounded-2xl button[class*="hover:bg-gray-50"]:hover {
+  background: rgba(0, 66, 54, 0.8) !important;
+  color: #ffffff !important;
+}
+
+/* Selected option styling in BottomSelectField modal (bg-green-100 text-green-900) */
+.dark .bg-green-100.text-green-900,
+.dark button.bg-green-100.text-green-900 {
+  background: rgba(0, 66, 54, 1) !important;
+  color: #ffffff !important;
 }
 
 /* Custom gradient border for textboxes */
@@ -467,6 +643,7 @@ body {
 
 .dark .settings-gradient-btn {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  color: #004236 !important;
 }
 
 .settings-gradient-btn.full-width {
@@ -512,6 +689,7 @@ body {
 
 .dark .custom-vtour-gradient-btn {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  color: #004236 !important;
 }
 
 .property-title-gradient {
@@ -580,6 +758,7 @@ body {
 
 .dark .gradient-btn-equal {
   background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  color: #004236 !important;
 }
 
 /* Professional login dropdown styling */

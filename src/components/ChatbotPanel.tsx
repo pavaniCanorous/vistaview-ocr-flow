@@ -2361,7 +2361,7 @@ const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, 
         </div>
 
         {/* Input Bar - redesigned to match right panel chatbar from design */}
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4">
           {/* Mode Tabs */}
           <div className="flex justify-center gap-3 mb-3">
             {[

@@ -905,7 +905,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                             <button
                                 type="button"
                                 onClick={() => setShowProfessionalDropdown((open) => !open)}
-                                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a] login-field-surface"
                             >
                                 <span className={professionalType ? '' : 'text-gray-400'}>
                                     {professionalType
@@ -961,7 +961,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                     <div className="flex items-stretch gap-2">
                         <div
                             ref={countryTriggerRef}
-                            className="relative flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-2 bg-white cursor-pointer select-none"
+                            className="relative flex items-center gap-2 border border-gray-300 rounded-lg px-3 py-2 bg-white cursor-pointer select-none login-field-surface"
                             onClick={() => {
                                 setShowCountryDropdown((open) => {
                                     const next = !open;
