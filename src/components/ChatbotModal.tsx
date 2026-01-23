@@ -10,6 +10,7 @@ import VoiceToVoiceModal from './VoiceToVoiceModal';
 import { sendToGeminiAI, searchProperties, transcribeAudio, extractPropertyQueryAI, AIPropertyExtraction, askQuestion } from '../utils/api';
 import api from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useDarkMode } from '../contexts/DarkModeContext';
 import { showGlobalToast } from '../utils/toast';
 import { 
   detectEcommerceIntent, 
@@ -302,6 +303,7 @@ type UploadedFile = {
 
 const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMessage = '' }) => {
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
   const { openVoiceModal, closeVoiceModal, isVoiceModalOpen } = useChatbot();
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, createOrder, verifyOTP } = useCart();
   const { user, setUser, setIsLoggedIn } = useAuth();
@@ -2200,18 +2202,25 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
               className={`flex ${message.isUser ? 'justify-end' : 'justify-start'} mb-4`}
             >
               <div
-                className={`max-w-[80%] px-3 py-2 rounded-2xl ${
-                  message.isUser
-                    ? 'text-gray-800'
-                    : 'text-gray-800'
+                className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${
+                  message.isUser ? 'text-white' : 'text-white'
                 }`}
-                style={{
-                  backgroundColor: message.isUser 
-                    ? 'rgba(240, 240, 240, 1)' 
-                    : 'rgba(203, 233, 228, 0.5)'
-                }}
+                style={
+                  isDarkMode
+                    ? {
+                        background: message.isUser
+                          ? 'rgba(1, 69, 57, 1)'
+                          : 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)',
+                      }
+                    : {
+                        backgroundColor: message.isUser
+                          ? 'rgba(240, 240, 240, 1)'
+                          : 'rgba(203, 233, 228, 0.5)',
+                        color: 'rgba(17, 24, 39, 1)',
+                      }
+                }
               >
-                <div className="text-sm">
+                <div>
                   {message.isUser ? message.text : renderAIText(message.text)}
                 </div>
                 

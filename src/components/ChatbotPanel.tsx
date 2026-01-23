@@ -7,6 +7,7 @@ import voiceChatIcon from '../assets/images/v3.2/voicechaticon.png';
 import { useChatbot } from '../contexts/ChatbotContext';
 import { useCart } from '../contexts/CartContext';
 import VoiceToVoiceModal from './VoiceToVoiceModal';
+import { useDarkMode } from '../contexts/DarkModeContext';
 import { sendToGeminiAI, searchProperties, transcribeAudio, extractPropertyQueryAI, AIPropertyExtraction, askQuestion } from '../utils/api';
 import api from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -303,6 +304,7 @@ type UploadedFile = {
 
 const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, initialMessage = '' }) => {
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
   const { openVoiceModal, closeVoiceModal, isVoiceModalOpen } = useChatbot();
   const { cart, addToCart, removeFromCart, updateQuantity, clearCart, createOrder, verifyOTP } = useCart();
   const { user, setUser, setIsLoggedIn } = useAuth();
@@ -311,6 +313,7 @@ const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, 
   const [isTyping, setIsTyping] = useState(false);
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [isTranscribing, setIsTranscribing] = useState<boolean>(false);
+  const [chatMode, setChatMode] = useState<'talkative' | 'interactive' | 'voice'>('interactive');
   const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null);
   const [ecommerceFlowState, setEcommerceFlowState] = useState<EcommerceFlowState>({
     currentPhase: 'browsing',
@@ -2203,18 +2206,25 @@ const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, 
               className={`flex ${message.isUser ? 'justify-end' : 'justify-start'} mb-4`}
             >
               <div
-                className={`max-w-[80%] px-3 py-2 rounded-2xl ${
-                  message.isUser
-                    ? 'text-gray-800'
-                    : 'text-gray-800'
+                className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm ${
+                  message.isUser ? 'text-white' : 'text-white'
                 }`}
-                style={{
-                  backgroundColor: message.isUser 
-                    ? 'rgba(240, 240, 240, 1)' 
-                    : 'rgba(203, 233, 228, 0.5)'
-                }}
+                style={
+                  isDarkMode
+                    ? {
+                        background: message.isUser
+                          ? 'rgba(1, 69, 57, 1)'
+                          : 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)',
+                      }
+                    : {
+                        backgroundColor: message.isUser
+                          ? 'rgba(240, 240, 240, 1)'
+                          : 'rgba(203, 233, 228, 0.5)',
+                        color: 'rgba(17, 24, 39, 1)', // text-gray-900
+                      }
+                }
               >
-                <div className="text-sm">
+                <div>
                   {message.isUser ? message.text : renderAIText(message.text)}
                 </div>
                 
@@ -2350,19 +2360,49 @@ const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, 
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar - Same design as FloatingAskBar */}
+        {/* Input Bar - redesigned to match right panel chatbar from design */}
         <div className="p-4 border-t border-gray-200">
-          <form onSubmit={handleSendMessage} className="gold-gradient-frame floating-askbar-elevation">
-            <div className="flex items-center gap-2 rounded-[14px] bg-white/95 px-3 py-1 md:px-4 md:py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
-              <button
-                type="button"
-                onClick={handleAttachClick}
-                className="rounded-full hover:bg-gray-100 transition"
-              >
-                <img src={attachIcon} alt="attach" className="w-6 h-6 md:w-7 md:h-7" />
-              </button>
+          {/* Mode Tabs */}
+          <div className="flex justify-center gap-3 mb-3">
+            {[
+              { key: 'talkative', label: 'Talkative' },
+              { key: 'interactive', label: 'Interactive' },
+              { key: 'voice', label: 'Voice chat' },
+            ].map((tab) => {
+              const isActive = chatMode === (tab.key as 'talkative' | 'interactive' | 'voice');
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setChatMode(tab.key as 'talkative' | 'interactive' | 'voice')}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors duration-300 ${
+                    isActive
+                      ? 'text-emerald-900 shadow-[0_4px_16px_rgba(0,0,0,0.25)]'
+                      : 'text-white/90 border-[rgba(245,236,155,0.6)] bg-transparent hover:bg-white/5'
+                  }`}
+                  style={
+                    isActive
+                      ? {
+                          background:
+                            'linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%)',
+                          borderColor: 'transparent',
+                        }
+                      : {
+                          borderRadius: 9999,
+                        }
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-              <div className="flex-1 relative">
+          {/* Listening / input panel */}
+          <form onSubmit={handleSendMessage} className="gold-gradient-frame floating-askbar-elevation">
+            <div className="relative rounded-[18px] bg-white/95 px-3 py-2 md:px-4 md:py-2.5 shadow-[0_10px_40px_rgba(0,0,0,0.18)] flex items-center">
+              {/* Textarea kept for typing, styled to look like static text */}
+              <div className="flex-1">
                 <textarea
                   ref={inputRef}
                   value={inputMessage}
@@ -2377,100 +2417,95 @@ const ChatbotPanel: React.FC<ChatbotPanelProps> = ({ isOpen, onClose, onExpand, 
                     // Adjust height after paste
                     setTimeout(adjustTextareaHeight, 0);
                   }}
-                  className="w-full bg-transparent outline-none text-gray-800 placeholder-gray-400 text-sm md:text-base resize-none overflow-hidden min-h-[20px] max-h-[120px]"
-                  placeholder={isRecording ? "Recording..." : isTranscribing ? "Transcribing..." : "Ask anything..."}
+                  className="w-full bg-transparent outline-none text-emerald-900 placeholder-emerald-900/70 text-sm md:text-base font-normal resize-none overflow-hidden min-h-[20px] max-h-[80px]"
+                  placeholder={
+                    isRecording || chatMode === 'voice' || chatMode === 'interactive'
+                      ? 'Listening....'
+                      : isTranscribing
+                      ? 'Transcribing...'
+                      : 'Ask anything...'
+                  }
                   rows={1}
                   style={{ height: 'auto' }}
                 />
-                {/* Removed bouncing indicators near input while recording/transcribing per request */}
               </div>
 
-              <div className="flex items-center gap-1">
-                {/* Voice-to-Voice Button */}
+              {/* Right-side circular controls: optional mic, link, send */}
+              <div className="flex items-center gap-1 ml-1.5">
+                {/* Voice mic only in Voice chat mode */}
+                {chatMode === 'voice' && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={handleMicClick}
+                      disabled={isTranscribing}
+                      className="w-10 h-10 md:w-10 md:h-10 rounded-full flex items-center justify-center cursor-pointer"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%)',
+                      }}
+                    >
+                      {isTranscribing ? (
+                        <div className="w-4 h-4 flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-emerald-900 border-t-transparent" />
+                        </div>
+                      ) : isRecording ? (
+                        <svg
+                          className="w-4 h-4 text-emerald-900"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 6h12v12H6z" />
+                        </svg>
+                      ) : (
+                        <img src={micIcon} alt="mic" className="w-4 h-4 object-contain" />
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {/* Link / attach button */}
                 <button
                   type="button"
-                  onClick={openVoiceModal}
-                  className="rounded-full hover:opacity-80 transition-all duration-300 flex items-center justify-center w-8 h-8 md:w-7 md:h-7"
-                  style={{ backgroundColor: 'rgba(0, 75, 61, 0.2)' }}
-                  title="Voice-to-Voice Chat"
+                  onClick={handleAttachClick}
+                  className="w-11 h-11 md:w-11 md:h-11 rounded-full flex items-center justify-center"
                 >
-                  <img 
-                    src={voiceChatIcon} 
-                    alt="Voice Chat" 
-                    className="w-5 h-5 md:w-4 md:h-4 object-contain"
-                  />
+                  <img src={attachIcon} alt="attach" className="w-6 h-6 object-contain" />
                 </button>
 
-                {/* Regular Microphone Button */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={handleMicClick}
-                    disabled={isTranscribing}
-                    className={`relative z-10 rounded-full transition-all duration-300 flex items-center justify-center ${
-                      isRecording 
-                        ? 'mic-stop-gold w-9 h-9 md:w-9 md:h-9' 
-                        : isTranscribing
-                        ? 'bg-blue-100 w-8 h-8 md:w-7 md:h-7'
-                        : 'hover:opacity-80 w-8 h-8 md:w-7 md:h-7'
-                    } ${isTranscribing ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-                    style={{
-                      backgroundColor: (!isRecording && !isTranscribing) ? 'rgba(0, 75, 61, 0.2)' : undefined
-                    }}
-                  >
-                    {isTranscribing ? (
-                      <div className="w-5 h-5 md:w-4 md:h-4 flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-3 w-3 md:h-2.5 md:w-2.5 border-2 border-blue-600 border-t-transparent"></div>
-                      </div>
-                    ) : isRecording ? (
-                      <div className="w-6 h-6 md:w-5 md:h-5 flex items-center justify-center">
-                        <svg className="w-4 h-4 md:w-3.5 md:h-3.5 text-emerald-900" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M6 6h12v12H6z"/>
-                        </svg>
-                      </div>
-                    ) : (
-                      <img 
-                        src={micIcon} 
-                        alt="mic" 
-                        className={`w-5 h-5 md:w-4 md:h-4 transition-all duration-300 ${
-                          isRecording ? 'scale-110' : 'scale-100'
-                        }`} 
-                      />
-                    )}
-                  </button>
-                  {isRecording && (
-                    <>
-                      <span className="absolute inset-0 -m-1 rounded-full mic-pulse-bg" />
-                      <span className="absolute inset-0 -m-2 rounded-full mic-ripple" />
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type={isTyping ? "button" : "submit"}
-                onClick={isTyping ? () => {
-                  if (abortControllerRef.current) {
-                    abortControllerRef.current.abort();
+                {/* Send button */}
+                <button
+                  type={isTyping ? 'button' : 'submit'}
+                  onClick={
+                    isTyping
+                      ? () => {
+                          if (abortControllerRef.current) {
+                            abortControllerRef.current.abort();
+                          }
+                          setIsTyping(false);
+                        }
+                      : undefined
                   }
-                  setIsTyping(false);
-                } : undefined}
-                className={`p-1 rounded-full transition ${
-                  isTyping 
-                    ? 'bg-red-100 hover:bg-red-200 cursor-pointer' 
-                    : 'hover:bg-gray-100'
-                }`}
-              >
-                {isTyping ? (
-                  <div className="w-7 h-7 md:w-7 md:h-7 flex items-center justify-center">
-                    <svg className="w-4 h-4 md:w-5 md:h-5 text-red-600" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M6 6h12v12H6z"/>
+                  className="w-11 h-11 md:w-11 md:h-11 rounded-full flex items-center justify-center"
+                >
+                  {isTyping ? (
+                    <svg
+                      className="w-5 h-5 text-emerald-900"
+                      fill="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M6 6h12v12H6z" />
                     </svg>
-                  </div>
-                ) : (
-                  <img src={sendIcon} alt="send" className="w-7 h-7 md:w-7 md:h-7" />
-                )}
-              </button>
+                  ) : (
+                    <img
+                      src={sendIcon}
+                      alt="send"
+                      className="w-7 h-7 md:w-7 md:h-7 object-contain"
+                    />
+                  )}
+                </button>
+              </div>
             </div>
           </form>
 
