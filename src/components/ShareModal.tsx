@@ -103,7 +103,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
   // Render modal using React Portal to ensure it overlays all UI
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-xl p-6 w-11/12 max-w-md shadow-lg relative">
+      <div className="bg-surface rounded-xl p-6 w-11/12 max-w-md shadow-lg relative">
         <ModalCloseButton
           onClick={onClose}
           ariaLabel={t('common.close' as TranslationKeys)}
@@ -127,7 +127,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
               key={option.name}
               onClick={() => handleShareOption(option.url)}
               className="
-                bg-white border border-gray-200 rounded-lg p-4 flex flex-col items-center gap-2
+                bg-surface border border-gray-200 rounded-lg p-4 flex flex-col items-center gap-2
                 transition-all duration-200 transform hover:scale-105 hover:shadow-md
                 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
               "

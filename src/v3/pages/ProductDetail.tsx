@@ -65,7 +65,7 @@ const ProductDetailContent = () => {
 
   if (!baseUrl) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Configuration Error</h1>
           <p className="text-gray-600 mb-6">Products API base URL is not configured.</p>
@@ -82,7 +82,7 @@ const ProductDetailContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center">
         <p className="text-gray-600">Loading product details...</p>
       </div>
     );
@@ -90,7 +90,7 @@ const ProductDetailContent = () => {
 
   if (!model || error) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Product Not Found</h1>
           <p className="text-gray-600 mb-6">The product you're looking for doesn't exist.</p>
@@ -116,7 +116,7 @@ const ProductDetailContent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface">
       <V3Header />
       
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -214,7 +214,7 @@ const ProductDetailContent = () => {
                     className={`px-4 py-2 border rounded transition-all ${
                       selectedSize === size
                         ? 'bg-gray-900 text-white border-gray-900'
-                        : 'bg-white text-gray-900 border-gray-300 hover:border-gray-400'
+                        : 'bg-surface text-gray-900 border-gray-300 hover:border-gray-400'
                     }`}
                   >
                     {size}

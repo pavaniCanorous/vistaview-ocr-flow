@@ -92,7 +92,7 @@ const V3Header = () => {
 	};
 
 	return (
-		<header className="w-full fixed top-0 left-0 z-50 bg-white dark:bg-gray-900 h-16">
+		<header className="w-full fixed top-0 left-0 z-50 bg-surface h-16">
 			<div className="w-full px-6 md:px-8 h-16 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
 				{/* Logo */}
 				<Link to="/" className="cursor-pointer">

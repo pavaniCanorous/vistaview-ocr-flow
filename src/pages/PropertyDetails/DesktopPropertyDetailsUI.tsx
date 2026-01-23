@@ -460,7 +460,7 @@ const DesktopPropertyDetailsUI: React.FC<Props> = ({ property, preview, activeTa
   const hasVideos = property.property_videos && property.property_videos.length > 0;
 
   return (
-    <div className="bg-white min-h-screen p-8" style={{ background: '#fff', minHeight: '100vh' }}>
+    <div className="bg-surface min-h-screen p-8" style={{ minHeight: '100vh' }}>
       {/* Image Gallery Layout */}
       <div
         className="flex gap-4 mb-6 relative w-full max-w-full"

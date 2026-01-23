@@ -145,7 +145,7 @@ type Props = {
 };
 
 export const PropertyDetailsSkeleton: React.FC = () => (
-  <div className="bg-white min-h-screen flex flex-col animate-pulse">
+  <div className="bg-surface min-h-screen flex flex-col animate-pulse">
     {/* Actual Header (copied from main UI) */}
     <div className="sticky top-0 z-30 bg-white flex items-center justify-between px-2 py-2 border-b border-gray-100">
       <button className="p-2 bg-white bg-opacity-80 rounded-full"><img src={backBtn} alt="Back" /></button>
@@ -172,7 +172,7 @@ export const PropertyDetailsSkeleton: React.FC = () => (
       <div className="bg-gray-200 rounded-2xl p-4 h-20" />
     </div>
     {/* Tab Section Skeleton */}
-    <div className="sticky top-[56px] z-20 bg-white flex justify-between border-b border-gray-200 mb-4 mt-2">
+    <div className="sticky top-[56px] z-20 bg-surface flex justify-between border-b border-gray-200 mb-4 mt-2">
       <div className="h-6 w-1/3 bg-gray-200 rounded" />
       <div className="h-6 w-1/3 bg-gray-200 rounded" />
       <div className="h-6 w-1/3 bg-gray-200 rounded" />
@@ -186,7 +186,7 @@ export const PropertyDetailsSkeleton: React.FC = () => (
       <div className="h-4 w-1/3 bg-gray-200 rounded mb-2" />
     </div>
     {/* Actual Footer (copied from main UI, with placeholder data) */}
-    <div className="sticky bottom-0 z-30 bg-white flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
+    <div className="sticky bottom-0 z-30 bg-surface flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
       <div className="flex items-center gap-2">
         <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden"></div>
         <div className="flex flex-col">
@@ -489,10 +489,10 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
   };
 
   return (
-    <div className="bg-white min-h-screen flex flex-col">
+    <div className="bg-surface min-h-screen flex flex-col">
       {/* Sticky Header (always at the top) */}
       {!hideHeader && (
-        <div className="sticky top-0 z-30 bg-white flex items-center justify-between px-2 py-2 border-b border-gray-100">
+        <div className="sticky top-0 z-30 bg-surface flex items-center justify-between px-2 py-2 border-b border-gray-100">
           <button className="p-2 bg-white bg-opacity-80 rounded-full" onClick={handleBackClick}><img src={backBtn} alt="Back" /></button>
           <div className="flex items-center gap-2">
             <CustomShareButton
@@ -550,9 +550,9 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
         </div>
         {/* Mobile gallery modal logic */}
         {isMobile && galleryOpen && (
-          <div className="fixed inset-0 z-50 bg-white flex flex-col">
+          <div className="fixed inset-0 z-50 bg-surface flex flex-col">
             {/* Header (reuse actual header) */}
-            <div className="sticky top-0 z-30 bg-white flex items-center justify-between px-2 py-2 border-b border-gray-100">
+            <div className="sticky top-0 z-30 bg-surface flex items-center justify-between px-2 py-2 border-b border-gray-100">
               <button className="p-2 bg-white bg-opacity-80 rounded-full" onClick={() => setGalleryOpen(false)}><img src={backBtn} alt="Back" /></button>
               <div className="flex items-center gap-2">
                 <CustomShareButton
@@ -577,7 +577,7 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
             </div>
             {/* Gallery content */}
             {galleryMode === 'grid' ? (
-              <div className="flex-1 overflow-y-auto p-4 bg-white">
+              <div className="flex-1 overflow-y-auto p-4 bg-surface">
                 {/* Dynamic grid layout for videos */}
                 {galleryMediaType === 'videos' ? (
                   images.length === 0 ? (
@@ -634,7 +634,7 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
                     style={{ boxShadow: '0 4px 32px rgba(0,0,0,0.18)' }}
                   />
                 ) : (
-                  <img src={images[currentIndex].url} alt={`Photo ${currentIndex + 1}`} className="max-h-[60vh] max-w-full rounded-xl object-contain bg-white mx-auto" loading="lazy" />
+                  <img src={images[currentIndex].url} alt={`Photo ${currentIndex + 1}`} className="max-h-[60vh] max-w-full rounded-xl object-contain bg-surface mx-auto" loading="lazy" />
                 )}
                 {/* Index at top */}
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 text-white text-base font-semibold bg-black/60 rounded-full px-4 py-1">
@@ -646,7 +646,7 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
               </div>
             )}
             {/* Footer (reuse actual footer) */}
-            <div className="sticky bottom-0 z-30 bg-white flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
+            <div className="sticky bottom-0 z-30 bg-surface flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden">
                   {property.agent && property.agent.profile_photo_url ? (
@@ -757,14 +757,14 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
         </div>
       </div>
       {/* Tab Section (rendered after the above block) */}
-      <div ref={tabSectionRef} className="sticky top-[56px] z-20 bg-white flex justify-between border-b border-gray-200 mb-4 mt-2">
+      <div ref={tabSectionRef} className="sticky top-[56px] z-20 bg-surface flex justify-between border-b border-gray-200 mb-4 mt-2">
         {TABS.map(tab => (
           <div key={tab.key} className="relative flex-1 flex flex-col items-center">
             <button
               className={
                 `${activeTab === tab.key
-                  ? 'font-bold text-[#007E67] bg-white'
-                  : 'font-normal text-black bg-white'} text-base py-2 w-full`
+                  ? 'font-bold text-[#007E67] bg-surface'
+                  : 'font-normal text-black bg-surface'} text-base py-2 w-full`
               }
               onClick={() => handleTabClick(tab.key)}
             >
@@ -1004,7 +1004,7 @@ const MobilePropertyDetailsUI: React.FC<Props> = ({ property , activeTab, setAct
 
       {/* Sticky Footer (Agent Card + Actions) */}
       {!hideFooter && (
-        <div className="sticky bottom-0 z-30 bg-white flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
+        <div className="sticky bottom-0 z-30 bg-surface flex items-center justify-between px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden">
               {property.agent && property.agent.profile_photo_url ? (

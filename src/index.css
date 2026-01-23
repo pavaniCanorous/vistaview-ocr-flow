@@ -4,6 +4,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* CSS Custom Properties for Colors */
+:root {
+  --sec-green: rgba(2, 110, 90, 1);
+  --text-surface: #111827;
+  --green-gradient: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
+  --gold-gradient: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
+.dark {
+  --text-surface: #ffffff;
+  --green-gradient: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 /* DM Serif Display utility */
 .font-dmserif {
 	font-family: 'DM Serif Display', serif;
@@ -57,6 +70,129 @@ body {
 .dark body {
   background-color: #111827;
   color: #f9fafb;
+}
+
+/* Surface background utility - white in light mode, sec-green in dark mode */
+.bg-surface {
+  background-color: #ffffff;
+}
+
+.dark .bg-surface {
+  background-color: var(--sec-green, rgba(2, 110, 90, 1));
+}
+
+/* Additional utility: Replace common white background patterns in dark mode */
+.dark .bg-white {
+  background-color: var(--sec-green, rgba(2, 110, 90, 1)) !important;
+}
+
+/* Text color utilities for dark mode surfaces */
+/* Make text white on dark mode surfaces (sec-green background) */
+.dark .bg-surface,
+.dark .bg-white {
+  color: var(--text-surface, #ffffff);
+}
+
+/* Override common dark text colors to white on dark mode surfaces */
+/* Target direct children and common text classes */
+.dark .bg-surface > *:not([style*="gradient"]):not([style*="WebkitBackgroundClip"]):not([class*="gradient"]):not([class*="bg-clip-text"]),
+.dark .bg-white > *:not([style*="gradient"]):not([style*="WebkitBackgroundClip"]):not([class*="gradient"]):not([class*="bg-clip-text"]) {
+  color: var(--text-surface, #ffffff);
+}
+
+.dark .bg-surface .text-gray-900,
+.dark .bg-white .text-gray-900,
+.dark .bg-surface .text-gray-800,
+.dark .bg-white .text-gray-800,
+.dark .bg-surface .text-gray-700,
+.dark .bg-white .text-gray-700,
+.dark .bg-surface .text-gray-600,
+.dark .bg-white .text-gray-600,
+.dark .bg-surface .text-black,
+.dark .bg-white .text-black,
+.dark .bg-surface [class*="text-[#222]"],
+.dark .bg-white [class*="text-[#222]"],
+.dark .bg-surface [class*="text-[#111]"],
+.dark .bg-white [class*="text-[#111]"] {
+  color: var(--text-surface, #ffffff) !important;
+}
+
+/* Handle inline color styles for dark colors on dark surfaces */
+.dark .bg-surface [style*="color: #222"],
+.dark .bg-white [style*="color: #222"],
+.dark .bg-surface [style*="color:#222"],
+.dark .bg-white [style*="color:#222"],
+.dark .bg-surface [style*="color: #111"],
+.dark .bg-white [style*="color: #111"],
+.dark .bg-surface [style*="color:#111"],
+.dark .bg-white [style*="color:#111"],
+.dark .bg-surface [style*="color: #000"],
+.dark .bg-white [style*="color: #000"],
+.dark .bg-surface [style*="color:#000"],
+.dark .bg-white [style*="color:#000"] {
+  color: var(--text-surface, #ffffff) !important;
+}
+
+/* Replace green text with gold text in dark mode */
+.dark .text-[#007E67],
+.dark .text-[#004236],
+.dark .text-[#006A5B],
+.dark [class*="text-[#007E67]"],
+.dark [class*="text-[#004236]"],
+.dark [class*="text-[#006A5B]"] {
+  color: #F5EC9B !important;
+}
+
+/* Preserve specific color classes (white text, etc.) */
+.dark .bg-surface .text-white,
+.dark .bg-white .text-white,
+.dark .bg-surface .text-primary,
+.dark .bg-white .text-primary,
+.dark .bg-surface .text-green-700,
+.dark .bg-white .text-green-700,
+.dark .bg-surface .text-emerald-700,
+.dark .bg-white .text-emerald-700,
+.dark .bg-surface .text-[#15803d],
+.dark .bg-white .text-[#15803d],
+.dark .bg-surface [class*="bg-clip-text"],
+.dark .bg-white [class*="bg-clip-text"] {
+  color: inherit !important;
+}
+
+/* Replace green gradients in inline styles with gold in dark mode */
+.dark [style*="linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)"],
+.dark [style*="linear-gradient(111.83deg, #004236"],
+.dark [style*="gradient(111.83deg, #004236"] {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%) !important;
+}
+
+/* Replace green gradient text (with background-clip) with gold in dark mode */
+.dark [style*="linear-gradient(111.83deg, #004236"][style*="WebkitBackgroundClip"],
+.dark [style*="linear-gradient(111.83deg, #004236"][style*="background-clip"],
+.dark [style*="linear-gradient(111.83deg, #004236"][style*="WebkitTextFillColor"] {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* Preserve gold gradients and other non-green gradients */
+.dark [style*="linear-gradient(90deg, #905E26"],
+.dark [style*="gradient(90deg, #905E26"],
+.dark .bg-surface [style*="WebkitBackgroundClip"],
+.dark .bg-white [style*="WebkitBackgroundClip"] {
+  color: inherit !important;
+}
+
+/* Text surface utility class */
+.text-surface {
+  color: var(--text-surface, #111827);
+}
+
+.dark .bg-surface .text-surface,
+.dark .bg-white .text-surface {
+  color: var(--text-surface, #ffffff);
 }
 
 /* Force Italiana font when needed */
@@ -134,6 +270,10 @@ body {
   transition: opacity 0.2s;
 }
 
+.dark .form-submit-button {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 
 
 .settings-gradient-btn {
@@ -150,17 +290,34 @@ body {
   @apply text-white font-bold py-3 px-4 rounded-md hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-50;
   background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
 }
+
+.dark .confirm-button {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 .text-primary-color {
   color: #007E67;
+}
+
+.dark .text-primary-color {
+  color: #F5EC9B;
 }
 
 .text-secondary-color {
   color: #004236;
 }
 
+.dark .text-secondary-color {
+  color: #905E26;
+}
+
 .button-plan {
   @apply text-white font-bold py-3 px-4 rounded-md opacity-90 transition-opacity outline-none ring-2 ring-teal-500 ring-opacity-50;
   background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
+}
+
+.dark .button-plan {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
 }
 
 .button-selected-plan {
@@ -201,7 +358,11 @@ body {
 }
 
 .div-highlighter {
-  background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)
+  background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
+}
+
+.dark .div-highlighter {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
 }
 
 .plan-heading-gradient {
@@ -234,6 +395,10 @@ body {
 }
 .theme-teal-gradient-bg {  
   background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
+}
+
+.dark .theme-teal-gradient-bg {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
 }
 .input-inside.error {
   border: none;
@@ -300,6 +465,10 @@ body {
   transition: opacity 0.2s;
 }
 
+.dark .settings-gradient-btn {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 .settings-gradient-btn.full-width {
   width: 100% !important;
   display: block;
@@ -341,6 +510,10 @@ body {
   box-shadow: 3px 3px 5px 0px #F5EC9B33 inset, -3px -3px 5px 0px #00000040 inset, 10px 10px 10px 0px #0C656E1A;
 }
 
+.dark .custom-vtour-gradient-btn {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 .property-title-gradient {
   font-family: 'DM Serif Display', serif;
   font-weight: 550;
@@ -354,6 +527,10 @@ body {
   color: transparent;
 }
 
+.dark .property-title-gradient {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+}
+
 .property-price-gradient {
   font-family: 'DM Serif Display', serif;
   font-weight: 550;
@@ -365,6 +542,10 @@ body {
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
+}
+
+.dark .property-price-gradient {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
 }
 
 /* Gold gradient text utility */
@@ -395,6 +576,10 @@ body {
   color: #fff;
   justify-content: center;
   transition: opacity 0.2s;
+}
+
+.dark .gradient-btn-equal {
+  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
 }
 
 /* Professional login dropdown styling */
@@ -626,12 +811,27 @@ body {
 	100% { opacity: 1; }
 }
 
+@keyframes slideInRight {
+	0% { 
+		transform: translateX(100%);
+		opacity: 0;
+	}
+	100% { 
+		transform: translateX(0);
+		opacity: 1;
+	}
+}
+
 .animate-chatbot-slide-up {
 	animation: chatbotSlideUp 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-fade-in {
 	animation: fadeIn 300ms ease-out forwards;
+}
+
+.animate-slide-in-right {
+	animation: slideInRight 300ms ease-out forwards;
 }
 
 /* Chatbot gradient text */

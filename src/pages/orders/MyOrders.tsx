@@ -106,7 +106,7 @@ const MyOrders = () => {
 
   // Desktop Order Card
   const DesktopOrderCard = ({ order }: { order: any }) => (
-    <div className="bg-white rounded-[10px] shadow-sm border border-gray-200 mb-6">
+    <div className="bg-surface rounded-[10px] shadow-sm border border-gray-200 mb-6">
       {/* Order Header */}
       <div className="flex flex-wrap items-center justify-between px-6 pt-4 pb-2 bg-[#F5F5F5] rounded-t-[10px]">
         <div className="flex flex-row items-center gap-x-8">
@@ -190,7 +190,7 @@ const MyOrders = () => {
 
   // Mobile Item Detail View
   const MobileOrderItemDetail: React.FC<{ order: any; product: any }> = ({ order, product }) => (
-    <div className="bg-white rounded-[14px] shadow-md border border-gray-200 mb-7 p-6 flex flex-col min-h-[230px]">
+    <div className="bg-surface rounded-[14px] shadow-md border border-gray-200 mb-7 p-6 flex flex-col min-h-[230px]">
       <button onClick={() => navigate(-1)} className="mb-4 flex items-center text-[#222]">
         <ChevronLeft size={24} className="mr-1" />
         <span className="text-base font-medium">{t('my_orders.back')}</span>
@@ -241,7 +241,7 @@ const MyOrders = () => {
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            className="text-xs border border-gray-300 text-[#222] bg-white font-medium"
+            className="text-xs border border-gray-300 text-[#222] bg-surface font-medium"
           >
             {t('my_orders.track_package')}
           </button>
@@ -255,7 +255,7 @@ const MyOrders = () => {
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            className="text-xs border border-gray-300 text-[#222] bg-white font-medium"
+            className="text-xs border border-gray-300 text-[#222] bg-surface font-medium"
           >
             {t('my_orders.view_item')}
           </button>
@@ -273,7 +273,7 @@ const MyOrders = () => {
 
   // Mobile Order Card (List View)
   const MobileOrderCard: React.FC<{ order: any }> = ({ order }) => (
-    <div className="bg-white rounded-[14px] shadow-md border border-gray-200 mb-7 p-6 flex flex-col">
+    <div className="bg-surface rounded-[14px] shadow-md border border-gray-200 mb-7 p-6 flex flex-col">
       <div className="text-[16px] font-semibold text-[#222] mb-4">
         {t('my_orders.order_no')} : <span className="font-bold text-[#15803d]">{order.order_number}</span>
       </div>
@@ -314,7 +314,7 @@ const MyOrders = () => {
 
   // My Orders Skeleton Loader
   const MyOrdersSkeleton: React.FC = () => (
-    <div className="bg-white rounded-[10px] shadow-sm border border-gray-200 mb-6 animate-pulse">
+    <div className="bg-surface rounded-[10px] shadow-sm border border-gray-200 mb-6 animate-pulse">
       {/* Header Skeleton */}
       <div className="flex flex-wrap items-center justify-between px-6 pt-4 pb-2 bg-[#F5F5F5] rounded-t-[10px]">
         <div className="flex flex-row items-center gap-x-8">

@@ -18,6 +18,7 @@ import { AIModeProvider } from './contexts/AIModeContext';
 import { DarkModeProvider } from './contexts/DarkModeContext';
 import FloatingAskBar from './components/FloatingAskBar';
 import ChatbotModal from './components/ChatbotModal';
+import ChatbotPanel from './components/ChatbotPanel';
 
 export const ToastContext = React.createContext<{ showToast: (msg: string, duration?: number) => void }>({ showToast: () => {} });
 
@@ -71,6 +72,20 @@ function ChatbotModalWrapper() {
   );
 }
 
+// ChatbotPanelWrapper component
+function ChatbotPanelWrapper() {
+  const { isPanelOpen, initialMessage, closeChatbotPanel, openChatbotModal } = useChatbot();
+  
+  return (
+    <ChatbotPanel
+      isOpen={isPanelOpen}
+      onClose={closeChatbotPanel}
+      onExpand={() => openChatbotModal(initialMessage)}
+      initialMessage={initialMessage}
+    />
+  );
+}
+
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
 }
@@ -96,6 +111,7 @@ const App: React.FC = () => {
                       <Router>
                         <AppContent />
                         <FloatingAskBar />
+                        <ChatbotPanelWrapper />
                         <ChatbotModalWrapper />
                         {ToastComponent}
                       </Router>

@@ -21,9 +21,9 @@ const DesktopLayout = () => {
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
+    <div className="flex flex-col min-h-screen bg-surface transition-colors duration-200">
       {showHeaderFooter && <Header />}
-      <main className={`flex-grow ${showHeaderFooter ? 'pt-20' : ''} bg-white dark:bg-gray-900 transition-colors duration-200`}>
+      <main className={`flex-grow ${showHeaderFooter ? 'pt-20' : ''} bg-surface transition-colors duration-200`}>
         <ScrollToTop />
         <AppRoutes />
       </main>

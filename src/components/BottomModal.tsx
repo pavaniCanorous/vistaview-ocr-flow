@@ -25,7 +25,7 @@ const BottomModal: React.FC<BottomModalProps> = ({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black bg-opacity-40">
-      <div className="rounded-t-2xl bg-white w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div className="rounded-t-2xl bg-surface w-full max-h-[90vh] overflow-y-auto animate-slide-up">
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b relative">
           {title && <div className="font-semibold text-lg flex-1 text-center">{title}</div>}
           <ModalCloseButton onClick={onCancel} ariaLabel="Close" className="absolute right-4 top-4" />

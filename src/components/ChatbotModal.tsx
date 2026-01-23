@@ -110,7 +110,7 @@ const PropertyCard: React.FC<{ property: any; onClick?: () => void }> = ({ prope
       style={{ padding: 1.5, borderRadius: 12 }} 
       onClick={onClick}
     >
-      <div className="rounded-[12px] overflow-hidden mx-auto w-full max-w-[280px] bg-white">
+      <div className="rounded-[12px] overflow-hidden mx-auto w-full max-w-[280px] bg-surface">
         <div className="relative aspect-[16/11] w-full overflow-hidden">
           <ImageWithFallback src={property.image} alt={property.title} />
           <button 
@@ -151,7 +151,7 @@ const ProductCard: React.FC<{ product: any; onClick?: () => void }> = ({ product
       style={{ padding: 1.5, borderRadius: 12 }} 
       onClick={onClick}
     >
-      <div className="rounded-[12px] overflow-hidden mx-auto w-full max-w-[280px] bg-white">
+      <div className="rounded-[12px] overflow-hidden mx-auto w-full max-w-[280px] bg-surface">
         <div className="relative aspect-[16/11] w-full overflow-hidden">
           <ImageWithFallback src={product.image} alt={product.name} />
           <div className="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
@@ -2152,7 +2152,7 @@ const ChatbotModal: React.FC<ChatbotModalProps> = ({ isOpen, onClose, initialMes
       className="fixed inset-0 z-[2000] flex items-center justify-center bg-green-900 bg-opacity-50 animate-fade-in"
       onClick={handleBackdropClick}
     >
-      <div className="relative w-full max-w-3xl mx-4 max-h-[95vh] bg-white rounded-2xl shadow-2xl animate-chatbot-slide-up chatbot-modal">
+      <div className="relative w-full max-w-3xl mx-4 max-h-[95vh] bg-surface rounded-2xl shadow-2xl animate-chatbot-slide-up chatbot-modal">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-2 bg-gradient-to-r from-[#004236] to-[#007E67] rounded-t-2xl">
           <div className="flex items-center gap-3">

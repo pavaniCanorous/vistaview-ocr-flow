@@ -23,7 +23,7 @@ const PremiumProperties: React.FC = () => {
 	const images = [Img1, Img2, Img3, Img4, Img5, Img6, Img7, Img8];
 
 	return (
-		<section className="w-full" style={{ background: 'white' }}>
+		<section className="w-full bg-surface">
 			<div className="mx-auto max-w-screen-2xl px-6 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-10 md:py-14">
 				<h2 className="text-center text-xl md:text-2xl lg:text-3xl font-semibold mb-8 md:mb-10" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui' }}>
 					<span className="relative inline-block">

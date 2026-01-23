@@ -82,7 +82,7 @@ export default function BuyerFooterNav() {
   const activeKey = getActiveKey();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-between items-center h-16 z-50">
+    <nav className="fixed bottom-0 left-0 right-0 bg-surface border-t border-gray-200 flex justify-between items-center h-16 z-50">
       {navItems.map(item => {
         const isActive = activeKey === item.key;
         const IconComp = isActive ? item.activeIcon : item.inactiveIcon;
@@ -90,8 +90,8 @@ export default function BuyerFooterNav() {
           <button
             key={item.key}
             onClick={() => navigate(item.route)}
-            className="flex flex-col items-center flex-1 py-2 focus:outline-none bg-white"
-            style={{ background: 'white' }}
+            className="flex flex-col items-center flex-1 py-2 focus:outline-none bg-surface"
+            style={{ background: 'var(--sec-green, rgba(2, 110, 90, 1))' }}
           >
             {typeof IconComp === 'string' ? (
               <img

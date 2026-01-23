@@ -150,7 +150,7 @@ const SavedHomes = () => {
     return (
       <div
         ref={refProp}
-        className="bg-white rounded-[10px] shadow-md relative flex flex-col border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
+        className="bg-surface rounded-[10px] shadow-md relative flex flex-col border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow"
         style={{ width: 303, height: 315, minWidth: 303, maxWidth: 303 }}
         onClick={() => navigate(`/property/${typedHome.property_id}`)}
       >
@@ -221,7 +221,7 @@ const SavedHomes = () => {
     return (
       <div 
         ref={refProp} 
-        className="bg-white rounded-[10px] shadow mb-4 relative flex flex-col border border-gray-100 w-full cursor-pointer hover:shadow-lg transition-shadow"
+        className="bg-surface rounded-[10px] shadow mb-4 relative flex flex-col border border-gray-100 w-full cursor-pointer hover:shadow-lg transition-shadow"
         onClick={() => navigate(`/property/${typedHome.property_id}`)}
       >
         <div className="relative">
@@ -291,7 +291,7 @@ const SavedHomes = () => {
     <div className="container mx-auto p-4 pt-6">
       {/* Mobile Header with Burger Icon (Sticky) */}
       {isMobile && (
-        <div className="flex items-center mb-4 sticky top-0 z-30 bg-white" style={{ minHeight: 48 }}>
+        <div className="flex items-center mb-4 sticky top-0 z-30 bg-surface" style={{ minHeight: 48 }}>
           <button className="mr-2" onClick={() => setMenuOpen(true)}>
             <Menu size={28} />
           </button>
@@ -386,7 +386,7 @@ const SavedHomes = () => {
               return Array.from({ length: skeletonsToShow }).map((_, idx) => (
                 <div
                   key={`skeleton-${idx}`}
-                  className="bg-white rounded-[10px] shadow-md relative flex flex-col border border-gray-200 animate-pulse"
+                  className="bg-surface rounded-[10px] shadow-md relative flex flex-col border border-gray-200 animate-pulse"
                   style={{ width: 303, height: 315, minWidth: 303, maxWidth: 303 }}
                 >
                   <div className="relative">
@@ -415,7 +415,7 @@ const SavedHomes = () => {
       {/* Minimal Custom Unsave Modal */}
       {confirmUnsave && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 transition-opacity duration-200 animate-fadein">
-          <div className="bg-white rounded-2xl p-8 z-10 max-w-sm w-full mx-auto shadow-2xl relative" style={{ animation: 'scalein 0.25s cubic-bezier(.4,2,.6,1)' }}>
+          <div className="bg-surface rounded-2xl p-8 z-10 max-w-sm w-full mx-auto shadow-2xl relative" style={{ animation: 'scalein 0.25s cubic-bezier(.4,2,.6,1)' }}>
             <div className="text-lg font-bold mb-2">Are you sure you want to unsave the property?</div>
             <div className="mb-4 text-gray-600">This property will be removed from your saved homes.</div>
             <div className="flex justify-end gap-2 mt-6">

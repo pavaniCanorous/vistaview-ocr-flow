@@ -172,7 +172,7 @@ const Header = () => {
   };
 
   return (
-    <header className={`shadow-md fixed w-full top-0 z-50 p-4 flex justify-between items-center ${showAgentNav ? 'theme-teal-gradient-bg text-white' : 'bg-white dark:bg-gray-900'} dark:shadow-gray-800`}>
+    <header className={`shadow-md fixed w-full top-0 z-50 p-4 flex justify-between items-center ${showAgentNav ? 'theme-teal-gradient-bg text-white' : 'bg-surface dark:bg-gray-900'} dark:shadow-gray-800`}>
       {/* Left: Logo + Buy/Sell */}
       <div className="flex items-center space-x-10">
         <Link to="/">
@@ -192,7 +192,7 @@ const Header = () => {
                 </button>
                 {showDropdown && (
                   <div
-                    className="absolute left-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-2xl shadow-lg z-20 border border-[#E5E7EB] dark:border-gray-700"
+                    className="absolute left-0 mt-2 w-48 bg-surface dark:bg-gray-800 rounded-2xl shadow-lg z-20 border border-[#E5E7EB] dark:border-gray-700"
                     onMouseEnter={handleMouseEnter}
                     onMouseLeave={handleMouseLeave}
                   >
