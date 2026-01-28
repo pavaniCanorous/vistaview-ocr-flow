@@ -92,8 +92,8 @@ const V3Header = () => {
 	};
 
 	return (
-		<header className="w-full fixed top-0 left-0 z-50 bg-surface h-16">
-			<div className="w-full px-6 md:px-8 h-16 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
+		<header className="w-full fixed top-0 left-0 z-50 theme-teal-gradient-bg h-16">
+			<div className="w-full px-6 md:px-8 h-16 flex items-center justify-between border-b border-gray-100 dark:border-transparent">
 				{/* Logo */}
 				<Link to="/" className="cursor-pointer">
 					<img src={logo} alt={t('header.logoAlt')} className="h-13 md:h-12 w-auto" />
@@ -101,12 +101,12 @@ const V3Header = () => {
 
 				{/* Right - Nav + Controls */}
 				<div className="hidden md:flex items-center gap-6">
-					{/* Nav - Desktop (solid green text) */}
+					{/* Nav - Desktop */}
 					<nav className="flex items-center gap-16">
-						<a href="#about" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.aboutUs')}</a>
-						<a href="#how-it-works" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.howItWorks')}</a>
-						<a href="#partners" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.ourPartners')}</a>
-						<a href="#lend" className="transition dark:text-emerald-400" style={{ color: 'rgba(0, 66, 54, 1)' }}>{t('header.navigation.lendWithUs')}</a>
+						<a href="#about" className="transition text-white font-medium">{t('header.navigation.aboutUs')}</a>
+						<a href="#how-it-works" className="transition text-white font-medium">{t('header.navigation.howItWorks')}</a>
+						<a href="#partners" className="transition text-white font-medium">{t('header.navigation.ourPartners')}</a>
+						<a href="#lend" className="transition text-white font-medium">{t('header.navigation.lendWithUs')}</a>
 					</nav>
 
 					{/* Controls */}
@@ -129,10 +129,10 @@ const V3Header = () => {
 											className="w-8 h-6 object-cover rounded flex-shrink-0"
 										/>
 										<div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
-											<span className={`font-medium truncate text-left whitespace-nowrap`} style={{ color: '#004236' }}>
+											<span className="text-white font-medium truncate text-left whitespace-nowrap">
 												{selected.country}
 											</span>
-											<span className={`text-[10px] mt-0 text-left whitespace-nowrap truncate`} style={{ color: 'rgba(0,66,54,0.7)' }}>
+											<span className="text-[10px] mt-0 text-left whitespace-nowrap truncate text-white/80">
 												{selected.language} • {selectedCurrency.code}
 											</span>
 										</div>
@@ -140,7 +140,7 @@ const V3Header = () => {
 									<svg
 										className={`w-4 h-4 transition-transform duration-300 flex-shrink-0`}
 										fill="none"
-										stroke={'#004236'}
+										stroke={'#FFFFFF'}
 										viewBox="0 0 24 24"
 										xmlns="http://www.w3.org/2000/svg"
 									>

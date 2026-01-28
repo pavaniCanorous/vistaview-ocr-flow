@@ -1479,7 +1479,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
         <button
           type="button"
           className="mt-6 px-6 py-3 rounded-full text-white font-semibold shadow-md"
-          style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+          style={{ background: '#004236' }}
           onClick={() => navigate('/v3/map-search')}
         >
           Browse properties
@@ -1510,7 +1510,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
           <button
             type="button"
             className="px-5 py-2.5 rounded-full text-white font-semibold shadow-md"
-            style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+            style={{ background: '#004236' }}
             onClick={() => navigate('/v3/map-search')}
           >
             Back to search
@@ -2607,7 +2607,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                       type="submit"
                       disabled={contactLoading}
                       className="w-full rounded-[18px] px-6 py-4 text-base font-semibold text-white shadow-lg transition disabled:opacity-70"
-                      style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                      style={{ background: '#004236' }}
                     >
                       {contactLoading ? 'Sending...' : 'Send Message'}
                     </button>

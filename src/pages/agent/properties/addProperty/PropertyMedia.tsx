@@ -7,6 +7,7 @@ import { showGlobalToast } from '../../../../utils/toast';
 import { useContext } from 'react';
 import { ToastContext } from '../../../../App';
 import successImg from '../../../../assets/images/success-img.svg';
+import { useDarkMode } from '../../../../contexts/DarkModeContext';
 
 interface MediaFile {
   id: string;
@@ -84,6 +85,7 @@ function mapVRSubmittedToARVRPhotos(vrData: any, prev: { [key: string]: MediaFil
 
 const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationData, projectName, step, unitConfigurations = [], onBack, onSaveDraft, onNext, isPlanUpgraded = true, isARVRRequested = false, hideHeader = false, hideNextButton = false, onSaveSuccess }) => {
   const { id } = useParams<{ id: string }>();
+  const { isDarkMode } = useDarkMode();
   
   // Check if this is multiple units flow
   const isMultipleUnits = unitConfigurations && unitConfigurations.length > 0;
@@ -575,7 +577,7 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
             {row.map((file, idx) => (
               <div
                 key={file.id}
-                className="relative group border border-[#E5E7EB] rounded-xl bg-white"
+                className={`relative group border rounded-xl ${isDarkMode ? 'border-white/10 bg-[#00382F]' : 'border-[#E5E7EB] bg-white'}`}
                 style={{ width: 260, height: 180, cursor: section !== 'floorplan' ? 'grab' : 'default', boxShadow: 'none' }}
                 draggable={section !== 'floorplan'}
                 onDragStart={e => section !== 'floorplan' && onDragStart(e, rowIdx * itemsPerRow + idx, section)}
@@ -587,14 +589,18 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
                 )}
                 {section === 'photo' && !file.isMain && (
                   <button
-                    className="absolute top-2 left-2 bg-white/90 text-[#007E67] text-xs px-2 py-1 rounded border border-[#007E67] z-10 hover:bg-[#F3F3F3]"
+                    className={`absolute top-2 left-2 text-xs px-2 py-1 rounded border z-10 ${
+                      isDarkMode ? 'bg-[#00382F]/90 text-[#F5EC9B] border-[#F5EC9B]' : 'bg-white/90 text-[#007E67] border-[#007E67] hover:bg-[#F3F3F3]'
+                    }`}
                     onClick={() => setMainPhoto(file.id)}
                     type="button"
                   >Set as main</button>
                 )}
                 <button
-                  className="absolute top-2 right-2 bg-white/90 text-[#222] rounded-full w-6 h-6 flex items-center justify-center z-10 shadow-sm hover:bg-white hover:text-red-600 hover:shadow-md transition"
-                  style={{ opacity: 0.85, border: '1px solid #E5E7EB' }}
+                  className={`absolute top-2 right-2 rounded-full w-6 h-6 flex items-center justify-center z-10 shadow-sm hover:shadow-md transition ${
+                    isDarkMode ? 'bg-[#00382F]/90 text-white/80 hover:text-red-300' : 'bg-white/90 text-[#222] hover:bg-white hover:text-red-600'
+                  }`}
+                  style={{ opacity: 0.85, border: isDarkMode ? '1px solid rgba(255,255,255,0.15)' : '1px solid #E5E7EB' }}
                   onClick={() => handleDelete(section, file.id)}
                   type="button"
                 >
@@ -772,7 +778,7 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
   };
 
   return (
-      <div className="w-full mx-auto px-2 md:px-4 xl:px-12 relative">
+      <div className={`w-full mx-auto px-2 md:px-4 xl:px-12 relative ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
       {/* Loading overlay */}
       {loading && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
@@ -782,7 +788,7 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
       
       {/* Unit Configuration Tabs - Only for multiple units */}
       {isMultipleUnits && unitConfigurations.length > 0 && (
-        <div className="mb-6 border-b border-gray-200">
+        <div className={`mb-6 border-b ${isDarkMode ? 'border-white/15' : 'border-gray-200'}`}>
           <div className="flex gap-2 overflow-x-auto">
             {unitConfigurations.map((config: any) => (
               <button
@@ -803,8 +809,8 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
                 }}
                 className={`px-4 py-2 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                   selectedConfigId === config.id
-                    ? 'border-[#007E67] text-[#007E67]'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                    ? (isDarkMode ? 'border-[#F5EC9B] text-[#F5EC9B]' : 'border-[#007E67] text-[#007E67]')
+                    : (isDarkMode ? 'border-transparent text-white/70 hover:text-white' : 'border-transparent text-gray-600 hover:text-gray-900')
                 }`}
               >
                 {config.name || `Configuration ${config.id}`}
@@ -817,14 +823,14 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
       {/* Project Information Header - Only for multiple units */}
       {locationData && (
         <div className="mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">
+          <h3 className={`text-lg font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
             {projectName || initialValues.name || 'Project Name'}
           </h3>
-          <p className="text-sm text-gray-600 mb-2">{formatAddress()}</p>
-          <div className="flex gap-4 text-sm text-gray-600">
-            <span>RERA ID: <span className="font-semibold text-gray-900">{initialValues.projectReraId || 'N/A'}</span></span>
-            <span>Listing Type: <span className="font-semibold text-gray-900">{initialValues.listingType || 'N/A'}</span></span>
-            <span>Property Type: <span className="font-semibold text-gray-900">{locationData.propertyType_detail?.name || locationData.propertyType || 'N/A'}</span></span>
+          <p className={`text-sm mb-2 ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>{formatAddress()}</p>
+          <div className={`flex gap-4 text-sm ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>
+            <span>RERA ID: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{initialValues.projectReraId || 'N/A'}</span></span>
+            <span>Listing Type: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{initialValues.listingType || 'N/A'}</span></span>
+            <span>Property Type: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{locationData.propertyType_detail?.name || locationData.propertyType || 'N/A'}</span></span>
           </div>
         </div>
       )}
@@ -833,14 +839,14 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
       {!hideHeader && !locationData && (
         <>
           <div className="text-2xl font-semibold mb-1 mt-2">Add your property photos, videos and others</div>
-          <div className="text-base text-[#222] mb-0">{initialValues?.address}, {initialValues?.city_detail?.name}, {initialValues?.state_detail?.name}, {initialValues?.country_detail?.name}, {initialValues?.postalCode}</div>
-          <div className="text-base text-[#222] mb-4">Property type : <span className="font-bold">{initialValues?.propertyType?.name}</span></div>
+          <div className={`text-base mb-0 ${isDarkMode ? 'text-white/80' : 'text-[#222]'}`}>{initialValues?.address}, {initialValues?.city_detail?.name}, {initialValues?.state_detail?.name}, {initialValues?.country_detail?.name}, {initialValues?.postalCode}</div>
+          <div className={`text-base mb-4 ${isDarkMode ? 'text-white/80' : 'text-[#222]'}`}>Property type : <span className="font-bold">{initialValues?.propertyType?.name}</span></div>
         </>
       )}
       {/* Photos Section */}
       <div className="mb-8">
         <div className="text-lg font-bold mb-1">Photos</div>
-        <div className="text-sm text-[#444] mb-2">Drag and drop to reorder. Click on a photo to add a caption or delete a photo.</div>
+        <div className={`text-sm mb-2 ${isDarkMode ? 'text-white/70' : 'text-[#444]'}`}>Drag and drop to reorder. Click on a photo to add a caption or delete a photo.</div>
         {uploadingSections['photo'] && (
           <div className="w-full mb-2">
             <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
@@ -857,12 +863,12 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
             className="w-full mb-2"
           >
             <div
-              className="border border-dashed border-[#B0B0B0] rounded-xl bg-white flex flex-col items-center justify-center py-12 px-6 w-full"
+              className={`border border-dashed rounded-xl flex flex-col items-center justify-center py-12 px-6 w-full ${isDarkMode ? 'border-white/20 bg-[#00382F]' : 'border-[#B0B0B0] bg-white'}`}
               onDragOver={e => { e.preventDefault(); }}
               onDrop={e => handleDrop(e, 'photo')}
             >
               <div className="mb-2"><ImagePlaceholderIcon /></div>
-              <div className="text-[#888] mb-4">Drag and drop photos here to upload</div>
+              <div className={`mb-4 ${isDarkMode ? 'text-white/60' : 'text-[#888]'}`}>Drag and drop photos here to upload</div>
               <button
                 className="px-6 py-2 rounded text-white font-semibold bg-gradient-to-r from-[#004236] to-[#007E67] shadow mb-2"
                 onClick={() => photoInputRef.current?.click()}
@@ -877,19 +883,23 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
                 onChange={e => handleAddFiles(e, 'photo')}
               />
             </div>
-            <div className="flex-1 flex items-start"><div className="border border-[#E5E7EB] rounded-xl bg-white p-2">{renderFileGrid(photos, 'photo')}</div></div>
+            <div className="flex-1 flex items-start">
+              <div className={`border rounded-xl p-2 ${isDarkMode ? 'border-white/10 bg-[#00382F]' : 'border-[#E5E7EB] bg-white'}`}>
+                {renderFileGrid(photos, 'photo')}
+              </div>
+            </div>
           </div>
         ) : (
           <div
             className="flex flex-row items-start gap-4 mb-2"
           >
             <div
-              className="border border-dashed border-[#B0B0B0] rounded-xl bg-white flex flex-col items-center justify-center py-12 px-6 min-w-[320px] max-w-[400px] w-full"
+              className={`border border-dashed rounded-xl flex flex-col items-center justify-center py-12 px-6 min-w-[320px] max-w-[400px] w-full ${isDarkMode ? 'border-white/20 bg-[#00382F]' : 'border-[#B0B0B0] bg-white'}`}
               onDragOver={e => { e.preventDefault(); }}
               onDrop={e => handleDrop(e, 'photo')}
             >
               <div className="mb-2"><ImagePlaceholderIcon /></div>
-              <div className="text-[#888] mb-4">Drag and drop photos here to upload</div>
+              <div className={`mb-4 ${isDarkMode ? 'text-white/60' : 'text-[#888]'}`}>Drag and drop photos here to upload</div>
               <button
                 className="px-6 py-2 rounded text-white font-semibold bg-gradient-to-r from-[#004236] to-[#007E67] shadow mb-2"
                 onClick={() => photoInputRef.current?.click()}
@@ -904,7 +914,11 @@ const PropertyMedia: React.FC<PropertyMediaProps> = ({ initialValues, locationDa
                 onChange={e => handleAddFiles(e, 'photo')}
               />
             </div>
-            <div className="flex-1 flex items-start"><div className="border border-[#E5E7EB] rounded-xl bg-white p-2">{renderFileGrid(photos, 'photo')}</div></div>
+            <div className="flex-1 flex items-start">
+              <div className={`border rounded-xl p-2 ${isDarkMode ? 'border-white/10 bg-[#00382F]' : 'border-[#E5E7EB] bg-white'}`}>
+                {renderFileGrid(photos, 'photo')}
+              </div>
+            </div>
           </div>
         )}
         {/* Save button for photos */}

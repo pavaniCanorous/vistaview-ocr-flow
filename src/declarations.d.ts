@@ -55,4 +55,7 @@ declare module 'remark-gfm' {
   const remarkGfm: any;
   export default remarkGfm;
 }
+
+// Some environments in this repo don't have @types/react-dom installed.
+declare module 'react-dom';
   

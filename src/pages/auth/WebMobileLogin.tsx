@@ -14,6 +14,7 @@ import otherProfessionalsIcon from '../../assets/images/v3.2/chatbot/other.svg';
 import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
 import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
 import textChatIcon from '../../assets/images/v3.2/chatbot/text.svg';
+import BuilderBusinessRegisteredPopup from '../../components/BuilderBusinessRegisteredPopup';
 
 interface WebMobileLoginProps {
     onClose: () => void;
@@ -179,6 +180,8 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
     const [loading, setLoading] = useState(false);
     const [otpLoading, setOtpLoading] = useState(false);
     const [signupData, setSignupData] = useState<{ name?: string; countryCode: string; mobile: string; userType?: string; mlsAgentId?: string; userId?: string } | null>(null);
+    const [showBuilderBusinessPopup, setShowBuilderBusinessPopup] = useState(false);
+    const [builderDisplayName, setBuilderDisplayName] = useState<string>('');
 
     // License ID verification (reuse existing signup/profile behaviour)
     const [licenseVerified, setLicenseVerified] = useState(false);
@@ -459,22 +462,33 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
         e.preventDefault();
         const otpValue = otp.join('');
         if (otpValue.length !== 6) return;
-        const handlePostLoginNavigation = (authData: any) => {
-            // Builder always goes to onboarding page
+        const handlePostLoginNavigation = (authData: any, flow: 'signup' | 'login'): boolean => {
+            // Builder:
+            // - signup => show business-registration popup
+            // - login  => redirect directly to builder onboarding
             if (authData?.user_type === 'builder') {
+                if (flow === 'signup') {
+                    const displayName =
+                        authData?.name || authData?.full_name || authData?.first_name || authData?.username || '';
+                    setBuilderDisplayName(displayName);
+                    setShowOtp(false);
+                    setShowBuilderBusinessPopup(true);
+                    return true;
+                }
                 navigate('/builder/onboarding', { replace: true });
-                return;
+                return false;
             }
             // Existing flow for other user types
             if (!authData?.has_active_subscription) {
                 navigate('/v3/plan', { replace: true });
-                return;
+                return false;
             }
             if (authData?.user_type === 'agent') {
                 navigate('/agent/profile', { replace: true });
             } else {
                 navigate('/', { replace: true });
             }
+            return false;
         };
         try {
             setOtpLoading(true);
@@ -524,8 +538,8 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                         }
                     }
                     showGlobalToast('Account verified successfully!', 3000);
-                    onClose();
-                    handlePostLoginNavigation(authData);
+                    const openedBuilderPopup = handlePostLoginNavigation(authData, 'signup');
+                    if (!openedBuilderPopup) onClose();
                 } else {
                     showGlobalToast(verifyResponse.data?.message || 'Invalid OTP', 3000);
                 }
@@ -563,8 +577,8 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                         }
                     }
                     showGlobalToast('Login successful', 3000);
-                    onClose();
-                    handlePostLoginNavigation(authData);
+                    const openedBuilderPopup = handlePostLoginNavigation(authData, 'login');
+                    if (!openedBuilderPopup) onClose();
                 } else {
                     showGlobalToast(verifyResponse.data?.message || 'Invalid OTP', 3000);
                 }
@@ -583,6 +597,25 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
             setLicenseError(null);
         }
     }, [agentLicense]);
+
+    // When the builder business popup is open, hide the underlying login/professional modal completely.
+    if (showBuilderBusinessPopup) {
+        return (
+            <BuilderBusinessRegisteredPopup
+                open={showBuilderBusinessPopup}
+                userName={builderDisplayName}
+                onClose={() => {
+                    setShowBuilderBusinessPopup(false);
+                    onClose();
+                }}
+                onContinue={() => {
+                    setShowBuilderBusinessPopup(false);
+                    onClose();
+                    navigate('/builder/onboarding', { replace: true });
+                }}
+            />
+        );
+    }
 
     const handleVerifyLicense = async () => {
         if (!agentLicense.trim()) return;

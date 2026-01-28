@@ -4,10 +4,12 @@ import Header from '../../components/Header';
 import { Check, ArrowLeft, Edit2, X } from 'lucide-react';
 // @ts-ignore - Image import
 import verifyInProgressImage from '../../assets/images/v3.2/verify_inprogress.png';
-import { fetchCompanyTypes, fetchRoleTypes, fetchCountries, fetchStateCityHierarchy, uploadFile, validateFile, submitBuilderOnboarding, fetchBuilderOnboarding, CompanyType, RoleType, Country, StateCityHierarchy, State, City } from '../../utils/api';
+import { fetchCompanyTypes, fetchRoleTypes, fetchCountries, fetchStateCityHierarchy, uploadFile, validateFile, submitBuilderOnboarding, fetchBuilderOnboarding, CompanyType, RoleType, Country, StateCityHierarchy, State, City, BuilderOnboardingStep1Data, BuilderOnboardingStep2Data } from '../../utils/api';
 import { showGlobalToast } from '../../utils/toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { AUTH_API_BASE_URL } from '../../config/api.config';
+import { useDarkMode } from '../../contexts/DarkModeContext';
+import AboutYourCompanyModal from './AboutYourCompanyModal';
 
 const STEPS = [
   { id: 1, name: 'Builder Account Creation', key: 'account' },
@@ -37,6 +39,7 @@ interface Contact {
 const BuilderOnboarding: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isDarkMode } = useDarkMode();
   const [currentStep, setCurrentStep] = useState(2); // Start at step 2 (Company & Compliance)
   const [submitting, setSubmitting] = useState(false);
   const [verificationSubmitted, setVerificationSubmitted] = useState(false);
@@ -64,7 +67,9 @@ const BuilderOnboarding: React.FC = () => {
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
   const countryDropdownRef = useRef<HTMLDivElement>(null);
   const countryTriggerRef = useRef<HTMLButtonElement>(null);
-  const [showCompanyDetailsForm, setShowCompanyDetailsForm] = useState(false);
+  // Legacy "step 2" mini-form removed; always show the redesigned company details form.
+  const [showCompanyDetailsForm, setShowCompanyDetailsForm] = useState(true);
+  const [showAboutYourCompany, setShowAboutYourCompany] = useState(false);
   
   // Company Details form state
   const [companyType, setCompanyType] = useState('');
@@ -85,7 +90,14 @@ const BuilderOnboarding: React.FC = () => {
   const [showCountryDropdownStep3, setShowCountryDropdownStep3] = useState(false);
   const [showRoleTypeDropdown, setShowRoleTypeDropdown] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
-  const [hasGstDetails, setHasGstDetails] = useState(false);
+  const [hasGstDetails, setHasGstDetails] = useState(() => {
+    try {
+      const v = localStorage.getItem('builder_tax_verified');
+      return v ? !!JSON.parse(v) : false;
+    } catch {
+      return false;
+    }
+  });
   
   // API data state
   const [companyTypes, setCompanyTypes] = useState<CompanyType[]>([]);
@@ -325,10 +337,18 @@ const BuilderOnboarding: React.FC = () => {
             br.govt_details.state_jurisdiction ||
             br.govt_details.center_jurisdiction
           );
-          setHasGstDetails(!!hasGstData);
+          // If API doesn't have GST details yet, fall back to popup-driven verification state.
+          let popupVerified = false;
+          try {
+            const v = localStorage.getItem('builder_tax_verified');
+            popupVerified = v ? !!JSON.parse(v) : false;
+          } catch {
+            popupVerified = false;
+          }
+          setHasGstDetails(!!hasGstData || popupVerified);
           
           // Set verified status if GST is verified
-          if (hasGstData && br.govt_number) {
+          if ((hasGstData || popupVerified) && br.govt_number) {
             setGstVerified(true);
           }
           
@@ -438,6 +458,25 @@ const BuilderOnboarding: React.FC = () => {
   useEffect(() => {
     loadOnboardingData(true); // true indicates initial load
   }, [loadOnboardingData]);
+
+  // Prefill from popup (localStorage) so the banner state matches the Tax ID flow immediately after redirect.
+  useEffect(() => {
+    try {
+      const lsCompanyName = localStorage.getItem('builder_company_name') || '';
+      const lsTaxId = localStorage.getItem('builder_tax_id') || '';
+      const lsVerifiedRaw = localStorage.getItem('builder_tax_verified');
+      const lsVerified = lsVerifiedRaw ? !!JSON.parse(lsVerifiedRaw) : false;
+
+      if (lsCompanyName && !businessName) setBusinessName(lsCompanyName);
+      if (lsTaxId && !gstNumber) setGstNumber(lsTaxId);
+      if (lsTaxId && lsVerified) setGstVerified(true);
+      // If the popup indicates verified, show the "verified" banner even before API data is present.
+      if (lsVerified) setHasGstDetails(true);
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Fetch latest onboarding data when step changes
   useEffect(() => {
@@ -552,13 +591,18 @@ const BuilderOnboarding: React.FC = () => {
 
     try {
       setSubmitting(true);
-      const data = {
-        step: 1 as const,
+      const data: BuilderOnboardingStep1Data = {
+        step: 1,
         user_id: user.user_id,
         country_id: selectedCountryIdStep1,
+        business_name: businessName || '',
         govt_number: gstNumber,
+        govt_certificate: companyCertFileUrl || '',
         number_type: 'GST',
-        govt_details: {},
+        govt_details: {
+          rera_id_type: '',
+          rera_id: '',
+        },
       };
 
       await submitBuilderOnboarding(data);
@@ -582,12 +626,12 @@ const BuilderOnboarding: React.FC = () => {
 
     try {
       setSubmitting(true);
-      const data = {
-        step: 2 as const,
+      const data: BuilderOnboardingStep2Data = {
+        step: 2,
         user_id: user.user_id,
         company_type_id: companyTypeId,
         year: parseInt(yearOfEstablishment),
-        logo_url: logoFileUrl,
+        logo_url: logoFileUrl || '',
         address_line1: addressLine1,
         address_line2: addressLine2 || undefined,
         city_id: cityId,
@@ -679,22 +723,17 @@ const BuilderOnboarding: React.FC = () => {
   };
 
   const handleNext = async () => {
-    // For step 2, show Company Details form first, then go to step 3
-    if (currentStep === 2 && !showCompanyDetailsForm) {
-      // Submit step 1 data before showing step 2 form
-      const success = await submitStep1();
-      if (success) {
-      setShowCompanyDetailsForm(true);
-      }
-      return;
-    }
-
-    // Submit step 2 data and navigate to About Us page
+    // Submit step 1 + step 2 data and then open About Your Company popup
     if (currentStep === 2 && showCompanyDetailsForm) {
-      const success = await submitStep2();
-      if (success) {
-        navigate('/builder/about-us');
+      const step1Ok = await submitStep1();
+      const step2Ok = step1Ok ? await submitStep2() : false;
+
+      // Always proceed to the popup (user expects to continue even if save fails).
+      if (!step1Ok || !step2Ok) {
+        showGlobalToast('Some details could not be saved. You can continue and retry later.', 3500);
       }
+
+      setShowAboutYourCompany(true);
       return;
     }
     
@@ -764,556 +803,492 @@ const BuilderOnboarding: React.FC = () => {
         
         // Show Company Details form if step 2 has been saved
         if (showCompanyDetailsForm) {
+          const displayName = (() => {
+            const u: any = user || {};
+            const fromUser =
+              u.name ||
+              u.full_name ||
+              u.first_name ||
+              u.user_name ||
+              u.username ||
+              '';
+            if (fromUser) return fromUser;
+
+            try {
+              const raw = localStorage.getItem('authentication');
+              const parsed = raw ? JSON.parse(raw) : null;
+              const p: any = parsed || {};
+              return (
+                p.name ||
+                p.full_name ||
+                p.first_name ||
+                p.user_name ||
+                p.username ||
+                ''
+              );
+            } catch {
+              return '';
+            }
+          })() || 'Builder';
+          const textClass = isDarkMode ? 'text-white' : 'text-gray-900';
+          const subTextClass = isDarkMode ? 'text-white/70' : 'text-gray-600';
+          const fieldBaseClass = isDarkMode
+            ? 'bg-[#0b4a3f] border-white/20 text-white placeholder:text-white/50'
+            : 'bg-white border-gray-200 text-gray-900 placeholder:text-gray-400';
+
+          const selectButtonBaseClass = isDarkMode
+            ? 'bg-[#0b4a3f] border-white/20'
+            : 'bg-white border-gray-200';
+
+          const panelBorderClass = isDarkMode ? 'border-[#F5EC9B]' : 'border-gray-300';
+          const logoPanelBgClass = isDarkMode ? 'bg-[#0b4a3f]' : 'bg-white';
+          const goldTextColor = '#004236';
+
           return (
-            <div className="space-y-6">
-              {/* Notification Banners */}
-              {hasGstDetails && (
-                <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
-                  <Check size={20} className="text-green-600 flex-shrink-0" />
-                  <p className="text-sm text-green-800">
-                    Your GSTIN are verified, please proceed with License details
+            <div className={`space-y-6 ${textClass}`}>
+              <h2 className="text-3xl md:text-4xl font-bold text-center">
+                Hello {displayName}, Verify your company details with Tax ID
+              </h2>
+
+              {hasGstDetails ? (
+                <div className="flex items-center gap-3 justify-center">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#16a34a]">
+                    <Check size={16} className="text-white" />
+                  </span>
+                  <p className={`${isDarkMode ? 'text-green-300' : 'text-green-700'} font-medium`}>
+                    Your GSTIN are verified, please proceed with RERA and License details
                   </p>
                 </div>
-              )}
-              {!hasGstDetails && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-                  <span className="text-red-600 text-xl flex-shrink-0">⚠</span>
-                  <p className="text-sm text-red-800">
+              ) : (
+                <div className="flex items-center gap-3 justify-center">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#ef4444]">
+                    <span className="text-white text-sm font-bold">!</span>
+                  </span>
+                  <p className={`${isDarkMode ? 'text-red-300' : 'text-red-600'} font-medium`}>
                     You are considered as Non-registered company and add required details
                   </p>
                 </div>
               )}
 
-              {/* Company Details Form - Two Columns */}
-              <div className="grid grid-cols-2 gap-6">
-                {/* Left Column */}
-                <div className="flex flex-col gap-4">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Company Type
-                    </label>
-                    <div className="relative">
-                      <button
-                        ref={companyTypeTriggerRef}
-                        type="button"
-                        onClick={() => setShowCompanyTypeDropdown((open) => !open)}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                      >
-                        <span className={companyType ? '' : 'text-gray-400'}>{companyType || 'Select Company Type'}</span>
-                        <span className="ml-2 text-gray-400 text-xs">▼</span>
-                      </button>
-                      {showCompanyTypeDropdown && (
-                        <div ref={companyTypeDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                          {loadingCompanyTypes ? (
-                            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                          ) : companyTypes.length > 0 ? (
-                            companyTypes.map((type) => (
-                            <button
-                                key={type.id}
-                              type="button"
-                              onClick={() => {
-                                  setCompanyType(type.name);
-                                  setCompanyTypeId(type.id);
-                                setShowCompanyTypeDropdown(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                            >
-                                {type.name}
-                            </button>
-                            ))
-                          ) : (
-                            <div className="px-4 py-2 text-sm text-gray-500">No company types available</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Company Name
-                    </label>
-                    <input
-                      type="text"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                    />
-                  </div>
-
-                  <div className="mt-[24px]">
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Address line 1
-                    </label>
-                    <input
-                      type="text"
-                      value={addressLine1}
-                      onChange={(e) => setAddressLine1(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      City
-                    </label>
-                    <div className="relative">
-                      <button
-                        ref={cityTriggerRef}
-                        type="button"
-                        onClick={() => setShowCityDropdown((open) => !open)}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                      >
-                        <span className={city ? '' : 'text-gray-400'}>{city || 'Select City'}</span>
-                        <span className="ml-2 text-gray-400 text-xs">▼</span>
-                      </button>
-                      {showCityDropdown && (
-                        <div ref={cityDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                          {stateCityHierarchyStep2 && stateCityHierarchyStep2.states.length > 0 ? (
-                            stateCityHierarchyStep2.states.flatMap((state) =>
-                              state.cities.map((city) => (
-                            <button
-                                  key={city.id}
-                              type="button"
-                              onClick={() => {
-                                    setCity(city.name);
-                                    setCityId(city.id);
-                                setShowCityDropdown(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                            >
-                                  {city.name}
-                            </button>
-                              ))
-                            )
-                          ) : (
-                            <div className="px-4 py-2 text-sm text-gray-500">Select country first to load cities</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Country
-                    </label>
-                    <div className="relative">
-                      <button
-                        ref={countryTriggerRef}
-                        type="button"
-                        onClick={() => setShowCountryDropdown((open) => !open)}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                      >
-                        <span className={selectedCountry ? '' : 'text-gray-400'}>{selectedCountry || 'Select Country'}</span>
-                        <span className="ml-2 text-gray-400 text-xs">▼</span>
-                      </button>
-                      {showCountryDropdown && (
-                        <div ref={countryDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                          {loadingCountries ? (
-                            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                          ) : countries.length > 0 ? (
-                            countries.map((country) => (
-                            <button
-                                key={country.country_code || country.code || country.country}
-                              type="button"
-                              onClick={async () => {
-                                  setSelectedCountry(country.country);
-                                  // Store country phone code for login/signup modals
-                                  const phoneCode = (country as any).phone_code || '';
-                                  if (phoneCode) {
-                                    localStorage.setItem('selectedCountryCode', phoneCode);
-                                    sessionStorage.setItem('selectedCountryCode', phoneCode);
-                                  }
-                                  // Store country ID for step 2
-                                  const countryIdValue = country.id || 
-                                                        (country as any)?._id || 
-                                                        (country as any)?.countryId || 
-                                                        (country as any)?.country_id ||
-                                                        '';
-                                  if (countryIdValue) {
-                                    setCountryIdStep2(countryIdValue);
-                                    // Fetch state-city hierarchy for step 2
-                                    try {
-                                      const hierarchy = await fetchStateCityHierarchy(countryIdValue);
-                                      setStateCityHierarchyStep2(hierarchy);
-                                    } catch (error) {
-                                      console.error('Error fetching state-city hierarchy for step 2:', error);
-                                    }
-                                  }
-                                setShowCountryDropdown(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                            >
-                                {country.country}
-                            </button>
-                            ))
-                          ) : (
-                            <div className="px-4 py-2 text-sm text-gray-500">No countries available</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column */}
-                <div className="flex flex-col gap-4">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Year of establishment
-                    </label>
-                    <div className="relative">
-                      <button
-                        ref={yearTriggerRef}
-                        type="button"
-                        onClick={() => setShowYearDropdown((open) => !open)}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                      >
-                        <span className={yearOfEstablishment ? '' : 'text-gray-400'}>{yearOfEstablishment || 'Select Year'}</span>
-                        <span className="ml-2 text-gray-400 text-xs">▼</span>
-                      </button>
-                      {showYearDropdown && (
-                        <div ref={yearDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                          {Array.from({ length: 30 }, (_, i) => 2024 - i).map((year) => (
-                            <button
-                              key={year}
-                              type="button"
-                              onClick={() => {
-                                setYearOfEstablishment(year.toString());
-                                setShowYearDropdown(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                            >
-                              {year}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col">
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Logo
-                    </label>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-2">
+                {/* Left: form */}
+                <div className="lg:col-span-9">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
+                      <label className="block text-sm font-bold mb-2">Company Name</label>
                       <input
-                        type="file"
-                        ref={logoFileInputRef}
-                        accept="image/png,image/jpeg,image/jpg"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            // Validate file format and size
-                            const validation = validateFile(file, ['.png', '.jpg', '.jpeg'], 1048576); // 1 MB
-                            if (!validation.valid) {
-                              showGlobalToast(validation.error || 'Invalid file');
-                              e.target.value = ''; // Clear the input
-                              return;
-                            }
-
-                            setLogoFile(file);
-                            setUploadingLogo(true);
-                            setLogoUploadProgress(0);
-                            
-                            try {
-                              const url = await uploadFile(
-                                file,
-                                'builder/onboarding/logo',
-                                (progress) => {
-                                  setLogoUploadProgress(progress);
-                                }
-                              );
-                              if (url) {
-                                setLogoFileUrl(url);
-                                showGlobalToast('Logo uploaded successfully');
-                              } else {
-                                showGlobalToast('Failed to upload logo. Please try again.');
-                                setLogoFile(null);
-                                setLogoUploadProgress(0);
-                              }
-                            } catch (error) {
-                              console.error('Error uploading logo:', error);
-                              showGlobalToast('Error uploading logo. Please try again.');
-                              setLogoFile(null);
-                              setLogoUploadProgress(0);
-                            } finally {
-                              setUploadingLogo(false);
-                            }
-                          }
-                        }}
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="Company Name"
+                        className={`w-full border rounded-md px-4 py-2.5 outline-none ${fieldBaseClass}`}
                       />
-                      <div className="space-y-2">
-                      <div className="border border-gray-300 rounded-lg px-4 py-2 flex items-center justify-between h-10">
-                          <p className="text-sm text-gray-400">
-                            {uploadingLogo ? `Uploading... ${logoUploadProgress}%` : logoFile ? logoFile.name : 'Upload or drag file here !'}
-                          </p>
-                        <button
-                          type="button"
-                          onClick={() => logoFileInputRef.current?.click()}
-                            disabled={uploadingLogo}
-                            className="px-3 py-1 text-white rounded text-xs font-semibold flex-shrink-0 h-6 disabled:opacity-50 disabled:cursor-not-allowed"
-                          style={{
-                            background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Tax ID</label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={gstNumber}
+                          onChange={(e) => {
+                            setGstNumber(e.target.value);
+                            setGstVerified(false);
+                            setGstError('');
                           }}
+                          placeholder="Enter Tax ID"
+                          className={`w-full border rounded-md px-4 py-2.5 outline-none pr-28 ${fieldBaseClass}`}
+                        />
+                        {gstNumber && (
+                          <button
+                            type="button"
+                            onClick={gstVerified ? undefined : handleVerifyGst}
+                            disabled={gstVerified || verifyingGst || !gstNumber.trim()}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-4 rounded-lg text-xs font-semibold disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
+                            style={{
+                              background: 'linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%)',
+                              color: goldTextColor,
+                            }}
+                          >
+                            {gstVerified ? (
+                              <>
+                                <Check size={14} />
+                                Verified
+                              </>
+                            ) : verifyingGst ? (
+                              'Verifying...'
+                            ) : (
+                              'Verify'
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      {gstError && (
+                        <p className={`text-xs mt-1 ${isDarkMode ? 'text-red-300' : 'text-red-600'}`}>{gstError}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">
+                        Company Type <span className={`${isDarkMode ? 'text-white/60' : 'text-gray-500'} ml-1`}>ⓘ</span>
+                      </label>
+                      <div className="relative">
+                        <button
+                          ref={companyTypeTriggerRef}
+                          type="button"
+                          onClick={() => setShowCompanyTypeDropdown((open) => !open)}
+                          className={`w-full border rounded-md px-4 py-2.5 text-left flex items-center justify-between outline-none ${selectButtonBaseClass}`}
                         >
-                            {uploadingLogo ? 'Uploading...' : 'Upload'}
+                          <span className={companyType ? (isDarkMode ? 'text-white' : 'text-gray-900') : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>
+                            {companyType || 'Select Company Type'}
+                          </span>
+                          <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
                         </button>
-                        </div>
-                        {uploadingLogo && (
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div
-                              className="h-2 rounded-full transition-all duration-300"
-                              style={{
-                                width: `${logoUploadProgress}%`,
-                                background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                              }}
-                            />
+                        {showCompanyTypeDropdown && (
+                          <div
+                            ref={companyTypeDropdownRef}
+                            className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto"
+                          >
+                            {loadingCompanyTypes ? (
+                              <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
+                            ) : companyTypes.length > 0 ? (
+                              companyTypes.map((type) => (
+                                <button
+                                  key={type.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCompanyType(type.name);
+                                    setCompanyTypeId(type.id);
+                                    setShowCompanyTypeDropdown(false);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                                >
+                                  {type.name}
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-4 py-2 text-sm text-gray-500">No company types available</div>
+                            )}
                           </div>
                         )}
                       </div>
-                      <p className="text-xs mt-1" style={{ color: '#16634a' }}>
-                        Upload only PNG / JPEG image, maximum size upto 1 MB
-                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Year of establishment</label>
+                      <div className="relative">
+                        <button
+                          ref={yearTriggerRef}
+                          type="button"
+                          onClick={() => setShowYearDropdown((open) => !open)}
+                          className={`w-full border rounded-md px-4 py-2.5 text-left flex items-center justify-between outline-none ${selectButtonBaseClass}`}
+                        >
+                          <span className={yearOfEstablishment ? (isDarkMode ? 'text-white' : 'text-gray-900') : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>
+                            {yearOfEstablishment || 'Select Year'}
+                          </span>
+                          <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
+                        </button>
+                        {showYearDropdown && (
+                          <div
+                            ref={yearDropdownRef}
+                            className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto"
+                          >
+                            {Array.from({ length: 30 }, (_, i) => 2024 - i).map((year) => (
+                              <button
+                                key={year}
+                                type="button"
+                                onClick={() => {
+                                  setYearOfEstablishment(year.toString());
+                                  setShowYearDropdown(false);
+                                }}
+                                className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                              >
+                                {year}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Address line 1</label>
+                      <input
+                        type="text"
+                        value={addressLine1}
+                        onChange={(e) => setAddressLine1(e.target.value)}
+                        placeholder="Address line 1"
+                        className={`w-full border rounded-md px-4 py-2.5 outline-none ${fieldBaseClass}`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Address line 2</label>
+                      <input
+                        type="text"
+                        value={addressLine2}
+                        onChange={(e) => setAddressLine2(e.target.value)}
+                        placeholder="Address line 2"
+                        className={`w-full border rounded-md px-4 py-2.5 outline-none ${fieldBaseClass}`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">City</label>
+                      <div className="relative">
+                        <button
+                          ref={cityTriggerRef}
+                          type="button"
+                          onClick={() => setShowCityDropdown((open) => !open)}
+                          className={`w-full border rounded-md px-4 py-2.5 text-left flex items-center justify-between outline-none ${selectButtonBaseClass}`}
+                        >
+                          <span className={city ? (isDarkMode ? 'text-white' : 'text-gray-900') : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>{city || 'Select City'}</span>
+                          <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
+                        </button>
+                        {showCityDropdown && (
+                          <div ref={cityDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                            {stateCityHierarchyStep2 && stateCityHierarchyStep2.states.length > 0 ? (
+                              stateCityHierarchyStep2.states.flatMap((state) =>
+                                state.cities.map((city) => (
+                                  <button
+                                    key={city.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setCity(city.name);
+                                      setCityId(city.id);
+                                      setShowCityDropdown(false);
+                                    }}
+                                    className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                                  >
+                                    {city.name}
+                                  </button>
+                                ))
+                              )
+                            ) : (
+                              <div className="px-4 py-2 text-sm text-gray-500">Select country first to load cities</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">State</label>
+                      <div className="relative">
+                        <button
+                          ref={stateTriggerRef}
+                          type="button"
+                          onClick={() => setShowStateDropdown((open) => !open)}
+                          className={`w-full border rounded-md px-4 py-2.5 text-left flex items-center justify-between outline-none ${selectButtonBaseClass}`}
+                        >
+                          <span className={state ? (isDarkMode ? 'text-white' : 'text-gray-900') : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>{state || 'Select State'}</span>
+                          <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
+                        </button>
+                        {showStateDropdown && (
+                          <div ref={stateDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                            {stateCityHierarchyStep2 && stateCityHierarchyStep2.states.length > 0 ? (
+                              stateCityHierarchyStep2.states.map((stateOption) => (
+                                <button
+                                  key={stateOption.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setState(stateOption.name);
+                                    setStateId(stateOption.id);
+                                    setShowStateDropdown(false);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                                >
+                                  {stateOption.name}
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-4 py-2 text-sm text-gray-500">Select country first to load states</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Country</label>
+                      <div className="relative">
+                        <button
+                          ref={countryTriggerRef}
+                          type="button"
+                          onClick={() => setShowCountryDropdown((open) => !open)}
+                          className={`w-full border rounded-md px-4 py-2.5 text-left flex items-center justify-between outline-none ${selectButtonBaseClass}`}
+                        >
+                          <span className={selectedCountry ? (isDarkMode ? 'text-white' : 'text-gray-900') : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>
+                            {selectedCountry || 'Select Country'}
+                          </span>
+                          <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
+                        </button>
+                        {showCountryDropdown && (
+                          <div ref={countryDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                            {loadingCountries ? (
+                              <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
+                            ) : countries.length > 0 ? (
+                              countries.map((country) => (
+                                <button
+                                  key={country.country_code || country.code || country.country}
+                                  type="button"
+                                  onClick={async () => {
+                                    setSelectedCountry(country.country);
+                                    const phoneCode = (country as any).phone_code || '';
+                                    if (phoneCode) {
+                                      localStorage.setItem('selectedCountryCode', phoneCode);
+                                      sessionStorage.setItem('selectedCountryCode', phoneCode);
+                                    }
+                                    const countryIdValue =
+                                      country.id ||
+                                      (country as any)?._id ||
+                                      (country as any)?.countryId ||
+                                      (country as any)?.country_id ||
+                                      '';
+                                    if (countryIdValue) {
+                                      setCountryIdStep2(countryIdValue);
+                                      try {
+                                        const hierarchy = await fetchStateCityHierarchy(countryIdValue);
+                                        setStateCityHierarchyStep2(hierarchy);
+                                      } catch (error) {
+                                        console.error('Error fetching state-city hierarchy for step 2:', error);
+                                      }
+                                    }
+                                    setShowCountryDropdown(false);
+                                  }}
+                                  className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                                >
+                                  {country.country}
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-4 py-2 text-sm text-gray-500">No countries available</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold mb-2">Postal Code</label>
+                      <input
+                        type="text"
+                        value={postalCode}
+                        onChange={(e) => setPostalCode(e.target.value)}
+                        placeholder="Postal Code"
+                        className={`w-full border rounded-md px-4 py-2.5 outline-none ${fieldBaseClass}`}
+                      />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Address line 2
-                    </label>
-                    <input
-                      type="text"
-                      value={addressLine2}
-                      onChange={(e) => setAddressLine2(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                    />
+                  <div className={`flex items-start gap-2 text-xs mt-5 ${subTextClass}`}>
+                    <input type="checkbox" className="mt-1" />
+                    <span>
+                      By clicking on "Agree and continue", you agree to the{' '}
+                      <a href="#" className={`underline ${isDarkMode ? 'text-[#F5EC9B]' : 'text-emerald-700'}`}>
+                        Vistaview Inc. Services Business Solutions Agreement
+                      </a>{' '}
+                      and{' '}
+                      <a href="#" className={`underline ${isDarkMode ? 'text-[#F5EC9B]' : 'text-emerald-700'}`}>
+                        Vistaview Inc.'s Privacy Notice
+                      </a>
+                      .
+                    </span>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      State
-                    </label>
-                    <div className="relative">
-                      <button
-                        ref={stateTriggerRef}
-                        type="button"
-                        onClick={() => setShowStateDropdown((open) => !open)}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                      >
-                        <span className={state ? '' : 'text-gray-400'}>{state || 'Select State'}</span>
-                        <span className="ml-2 text-gray-400 text-xs">▼</span>
-                      </button>
-                      {showStateDropdown && (
-                        <div ref={stateDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                          {stateCityHierarchyStep2 && stateCityHierarchyStep2.states.length > 0 ? (
-                            stateCityHierarchyStep2.states.map((stateOption) => (
-                            <button
-                                key={stateOption.id}
-                              type="button"
-                              onClick={() => {
-                                  setState(stateOption.name);
-                                  setStateId(stateOption.id);
-                                setShowStateDropdown(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                            >
-                                {stateOption.name}
-                            </button>
-                            ))
-                          ) : (
-                            <div className="px-4 py-2 text-sm text-gray-500">Select country first to load states</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-bold text-gray-900 mb-2">
-                      Postal Code
-                    </label>
-                    <input
-                      type="text"
-                      value={postalCode}
-                      onChange={(e) => setPostalCode(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                    />
+                  <div className="mt-6 flex justify-start">
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      disabled={submitting}
+                      className="px-8 py-2.5 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                      style={{
+                        background: isDarkMode
+                          ? 'linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%)'
+                          : '#004236',
+                        color: isDarkMode ? goldTextColor : '#FFFFFF',
+                      }}
+                    >
+                      {submitting ? 'Saving...' : 'Save & Continue'}
+                    </button>
                   </div>
                 </div>
-              </div>
 
-              {/* Terms and Conditions */}
-              <div className="flex items-start gap-2 text-sm text-gray-700">
-                <input type="checkbox" className="mt-1" />
-                <span>
-                  By clicking on "Agree and continue", you agree to the{' '}
-                  <a href="#" className="text-blue-600 underline">Vistaview Inc. Services Business Solutions Agreement</a> and{' '}
-                  <a href="#" className="text-blue-600 underline">Vistaview Inc.'s Privacy Notice</a>.
-                </span>
+                {/* Right: logo upload */}
+                <div className="lg:col-span-3 flex flex-col items-center pt-2">
+                  <label className="block text-sm font-bold mb-4">Logo</label>
+
+                  <input
+                    type="file"
+                    ref={logoFileInputRef}
+                    accept="image/png,image/jpeg,image/jpg"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+
+                      const validation = validateFile(file, ['.png', '.jpg', '.jpeg'], 1048576); // 1 MB
+                      if (!validation.valid) {
+                        showGlobalToast(validation.error || 'Invalid file');
+                        e.target.value = '';
+                        return;
+                      }
+
+                      setLogoFile(file);
+                      setUploadingLogo(true);
+                      setLogoUploadProgress(0);
+                      try {
+                        const url = await uploadFile(file, 'builder/onboarding/logo', (progress) => {
+                          setLogoUploadProgress(progress);
+                        });
+                        if (url) {
+                          setLogoFileUrl(url);
+                          showGlobalToast('Logo uploaded successfully');
+                        } else {
+                          showGlobalToast('Failed to upload logo. Please try again.');
+                          setLogoFile(null);
+                          setLogoUploadProgress(0);
+                        }
+                      } catch (error) {
+                        console.error('Error uploading logo:', error);
+                        showGlobalToast('Error uploading logo. Please try again.');
+                        setLogoFile(null);
+                        setLogoUploadProgress(0);
+                      } finally {
+                        setUploadingLogo(false);
+                      }
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => logoFileInputRef.current?.click()}
+                    disabled={uploadingLogo}
+                    className={`w-28 h-28 rounded-full border border-dashed ${panelBorderClass} ${logoPanelBgClass} flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed overflow-hidden`}
+                    title="Upload logo"
+                  >
+                    {logoFileUrl ? (
+                      <img src={logoFileUrl} alt="Logo" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className={`${isDarkMode ? 'text-[#F5EC9B]' : 'text-gray-500'} text-3xl leading-none`}>+</span>
+                    )}
+                  </button>
+
+                  <p className={`text-[11px] text-center mt-3 max-w-[180px] ${subTextClass}`}>
+                    Upload only PNG / JPEG image, maximum size up to 1 MB
+                  </p>
+
+                  {uploadingLogo && (
+                    <p className={`text-xs mt-2 ${subTextClass}`}>{`Uploading... ${logoUploadProgress}%`}</p>
+                  )}
+                </div>
               </div>
             </div>
           );
         }
 
-        // Initial step 2 form
-        return (
-          <div className="space-y-6">
-            {/* GST Verification Info Card */}
-            {hasGstDetails && (
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
-                <Check size={20} className="text-green-600 flex-shrink-0" />
-                <p className="text-sm text-green-800">
-                  Your GSTIN are verified, please proceed with License details
-                </p>
-              </div>
-            )}
-            
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                Where is your business registered ?
-              </label>
-              <div className="relative">
-                <button
-                  ref={countryTriggerRef}
-                  type="button"
-                  onClick={() => setShowCountryDropdown((open) => !open)}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
-                >
-                  <span className={selectedCountry ? '' : 'text-gray-400'}>{selectedCountry || 'Select Country'}</span>
-                  <span className="ml-2 text-gray-400 text-xs">▼</span>
-                </button>
-
-                {showCountryDropdown && (
-                  <div ref={countryDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
-                    {loadingCountries ? (
-                      <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
-                    ) : countries.length > 0 ? (
-                      countries.map((country) => (
-                      <button
-                          key={country.country_code || country.code || country.country}
-                        type="button"
-                          onClick={async () => {
-                            setSelectedCountry(country.country);
-                            // Store country phone code for login/signup modals
-                            const phoneCode = (country as any).phone_code || '';
-                            if (phoneCode) {
-                              localStorage.setItem('selectedCountryCode', phoneCode);
-                              sessionStorage.setItem('selectedCountryCode', phoneCode);
-                            }
-                            // Store country ID for step 1
-                            const countryIdValue = country.id || 
-                                                  (country as any)?._id || 
-                                                  (country as any)?.countryId || 
-                                                  (country as any)?.country_id ||
-                                                  '';
-                            if (countryIdValue) {
-                              setSelectedCountryIdStep1(countryIdValue);
-                              // Also fetch state-city hierarchy for step 2
-                              try {
-                                const hierarchy = await fetchStateCityHierarchy(countryIdValue);
-                                setStateCityHierarchyStep2(hierarchy);
-                                setCountryIdStep2(countryIdValue);
-                              } catch (error) {
-                                console.error('Error fetching state-city hierarchy for step 2:', error);
-                              }
-                            }
-                          setShowCountryDropdown(false);
-                        }}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
-                      >
-                          {country.country}
-                      </button>
-                      ))
-                    ) : (
-                      <div className="px-4 py-2 text-sm text-gray-500">No countries available</div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-2">
-                TIN Number (Optional)
-              </label>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={gstNumber}
-                    onChange={(e) => {
-                      setGstNumber(e.target.value);
-                      setGstVerified(false); // Reset verified status when TIN number changes
-                      setGstError(''); // Clear error when user types
-                    }}
-                    className={`flex-1 border rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 ${
-                      gstError 
-                        ? 'border-red-500 focus:ring-red-500' 
-                        : 'border-gray-300 focus:ring-[#16634a]'
-                    }`}
-                    placeholder="Enter TIN Number"
-                  />
-                  {gstNumber && !gstVerified && (
-                    <button
-                      type="button"
-                      onClick={handleVerifyGst}
-                      disabled={verifyingGst || !gstNumber.trim()}
-                      className="px-4 py-2 text-white text-xs font-semibold rounded-lg flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{
-                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                      }}
-                    >
-                      {verifyingGst ? (
-                        <>
-                          <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Verifying...
-                        </>
-                      ) : (
-                        'Verify'
-                      )}
-                    </button>
-                  )}
-                  {gstVerified && (
-                    <button
-                      type="button"
-                      className="px-3 py-2 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
-                      style={{
-                        background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)'
-                      }}
-                    >
-                      <Check size={14} className="text-white" />
-                      Verified
-                    </button>
-                  )}
-                </div>
-                {gstError && (
-                  <p className="text-sm text-red-600 mt-1">{gstError}</p>
-                )}
-              </div>
-              {gstVerified && gstNumber && (
-                <div className="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700">
-                  <div className="mb-1">GST: {gstNumber}</div>
-                  <div>Plot No. 32, G Floor, Brindhavan Colony, N/r Rajapushpa Regalia, Gandipet, Gandipet Road, K.v.Rangareddy, Rajendra Nagar, Telangana, India, 500075</div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-start gap-2 text-sm text-gray-700">
-              <input type="checkbox" className="mt-1" />
-              <span>
-                By clicking on "Agree and continue", you agree to the{' '}
-                <a href="#" className="text-blue-600 underline">Vistaview Inc. Services Business Solutions Agreement</a> and{' '}
-                <a href="#" className="text-blue-600 underline">Vistaview Inc.'s Privacy Notice</a>.
-              </span>
-            </div>
-          </div>
-        );
+        // Legacy step-2 mini-form removed; redesigned company-details form is always shown.
+        return null;
 
 
       default:
@@ -1324,24 +1299,24 @@ const BuilderOnboarding: React.FC = () => {
   // Show verification status page if submitted
   if (verificationSubmitted) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className={`min-h-screen ${isDarkMode ? 'bg-[#004236]' : 'bg-white'}`}>
         <Header />
         {/* Full width header section close to navbar */}
-        <div className="w-full bg-white pt-4 pb-6">
+        <div className={`w-full ${isDarkMode ? 'bg-transparent' : 'bg-white'} pt-4 pb-6`}>
           <div className="w-full px-6 md:px-8 relative flex items-start">
             {/* Left side: Back Button and Builder Information */}
             <div className="flex items-center gap-4 flex-shrink-0">
               <button
                 onClick={() => navigate(-1)}
-                className="flex items-center gap-2 text-gray-700 bg-gray-200 transition-colors w-fit px-3 py-1.5 rounded hover:bg-gray-300 hover:text-[#16634a]"
+                className={`flex items-center gap-2 transition-colors w-fit px-3 py-1.5 rounded ${isDarkMode ? 'text-white bg-white/10 hover:bg-white/20' : 'text-gray-700 bg-gray-200 hover:bg-gray-300 hover:text-[#16634a]'}`}
               >
                 <ArrowLeft size={20} />
                 <span>Back</span>
               </button>
 
               <div>
-                <h2 className="text-sm font-semibold text-gray-700 mb-1">Builder Information</h2>
-                <p className="text-xs text-gray-600">Sell your property in vistaview platform at ease</p>
+                <h2 className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>Builder Information</h2>
+                <p className={`text-xs ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>Sell your property in vistaview platform at ease</p>
               </div>
             </div>
           </div>
@@ -1356,11 +1331,11 @@ const BuilderOnboarding: React.FC = () => {
                 <div className="w-8 h-8 rounded-full bg-[#16634a] flex items-center justify-center">
                   <Check size={20} className="text-white" />
                 </div>
-                <h2 className="text-xl font-semibold text-[#16634a]">{businessName || 'E-Infra Constructions LLP'}</h2>
+                <h2 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-[#16634a]'}`}>{businessName || 'E-Infra Constructions LLP'}</h2>
               </div>
 
               {/* Submitted Message */}
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+              <h1 className={`text-2xl md:text-3xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                 Builder details are submitted for Verification
               </h1>
 
@@ -1374,12 +1349,12 @@ const BuilderOnboarding: React.FC = () => {
               </div>
 
               {/* Verification Status */}
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900">
+              <h2 className={`text-xl md:text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                 Verification is under process
               </h2>
 
               {/* Info Message */}
-              <p className="text-sm text-gray-600 max-w-md mx-auto">
+              <p className={`text-sm max-w-md mx-auto ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>
                 Your builder account will be activated once the verification process is completed.
               </p>
 
@@ -1400,21 +1375,28 @@ const BuilderOnboarding: React.FC = () => {
     );
   }
 
+  const pageBgClass = isDarkMode ? 'bg-[#004236]' : 'bg-white';
+  const headerTextClass = isDarkMode ? 'text-white' : 'text-gray-700';
+  const headerSubTextClass = isDarkMode ? 'text-white/70' : 'text-gray-600';
+  const backBtnClass = isDarkMode
+    ? 'text-white bg-white/10 hover:bg-white/20'
+    : 'text-gray-700 bg-gray-200 hover:bg-gray-300 hover:text-[#16634a]';
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className={`min-h-screen ${pageBgClass}`}>
       <Header />
       {/* Full width header section close to navbar */}
-      <div className="w-full bg-white pt-4 pb-6">
+      <div className="w-full bg-transparent pt-4 pb-6">
         <div className="w-full px-6 md:px-8 relative flex items-start">
           {/* Left side: Back Button and Builder Information */}
           <div className="flex items-center gap-4 flex-shrink-0">
             <button
               onClick={handleBack}
               disabled={currentStep === 2 && !showCompanyDetailsForm}
-              className={`flex items-center gap-2 text-gray-700 bg-gray-200 transition-colors w-fit px-3 py-1.5 rounded ${
+              className={`flex items-center gap-2 transition-colors w-fit px-3 py-1.5 rounded ${backBtnClass} ${
                 currentStep === 2 && !showCompanyDetailsForm
                   ? 'opacity-50 cursor-not-allowed' 
-                  : 'hover:bg-gray-300 hover:text-[#16634a]'
+                  : ''
               }`}
             >
               <ArrowLeft size={20} />
@@ -1422,15 +1404,12 @@ const BuilderOnboarding: React.FC = () => {
             </button>
 
             <div>
-              <h2 className="text-sm font-semibold text-gray-700 mb-1">Builder Information</h2>
-              <p className="text-xs text-gray-600">Sell your property in vistaview platform at ease</p>
+              <h2 className={`text-sm font-semibold mb-1 ${headerTextClass}`}>Builder Information</h2>
+              <p className={`text-xs ${headerSubTextClass}`}>Sell your property in vistaview platform at ease</p>
             </div>
           </div>
 
-          {/* Main Title - Centered on same line */}
-          <h1 className="absolute left-1/2 transform -translate-x-1/2 text-3xl md:text-4xl font-bold text-gray-900 whitespace-nowrap">
-            Welcome to Vistaview Platform
-          </h1>
+          {/* Main Title removed per updated onboarding design */}
           
           {/* Spacer to balance the layout */}
           <div className="flex-1"></div>
@@ -1441,20 +1420,16 @@ const BuilderOnboarding: React.FC = () => {
       <div className="w-full px-6 md:px-8 pb-8">
         <div className="max-w-6xl mx-auto">
 
-          {/* Heading */}
-          <div className="mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center">
-              Company & Compliance Details
-            </h2>
-          </div>
+          {/* Heading removed per updated onboarding design */}
 
           {/* Step Content - Centered */}
-          <div className="bg-white rounded-lg p-6 md:p-8 mb-6 max-w-4xl mx-auto">
+          <div className="rounded-lg p-6 md:p-8 mb-6 max-w-4xl mx-auto">
             {renderStepContent()}
           </div>
 
           {/* Action Buttons - Right aligned */}
-          {currentStep > 1 && currentStep <= STEPS.length && (
+          {/* Hidden for the redesigned Company Details form (it has its own "Save & Continue" button). */}
+          {currentStep > 1 && currentStep <= STEPS.length && !(currentStep === 2 && showCompanyDetailsForm) && (
             <div className="flex gap-4 justify-end max-w-4xl mx-auto">
               {/* Show Skip button only on first step (when Company Details form is not shown) */}
               {currentStep === 2 && !showCompanyDetailsForm && (
@@ -1487,6 +1462,8 @@ const BuilderOnboarding: React.FC = () => {
           )}
         </div>
       </div>
+
+      <AboutYourCompanyModal open={showAboutYourCompany} onClose={() => setShowAboutYourCompany(false)} />
     </div>
   );
 };

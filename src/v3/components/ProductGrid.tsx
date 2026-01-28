@@ -82,7 +82,7 @@ const ProductCard: React.FC<{ product: ApiModel; index: number; getImageUrl: (pr
                   <button
                     onClick={handleAddToCart}
                     className="flex items-center gap-2 text-[12px] md:text-[13px] text-white px-3 py-1.5 rounded-[6px] hover:opacity-95 transition whitespace-nowrap"
-                    style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                    style={{ background: '#004236' }}
                   >
                     <img src={cartIcon} alt="Cart" className="w-4 h-4" />
                     <span>Add to Cart</span>
@@ -99,7 +99,7 @@ const ProductCard: React.FC<{ product: ApiModel; index: number; getImageUrl: (pr
                   <button
                     onClick={handle360View}
                     className="flex items-center gap-2 text-[12px] md:text-[13px] text-white px-3 py-1.5 rounded-[6px] hover:opacity-95 transition whitespace-nowrap"
-                    style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                    style={{ background: '#004236' }}
                   >
                     <img src={view360Icon} alt="360 View" className="w-4 h-4" />
                     <span>360 View</span>

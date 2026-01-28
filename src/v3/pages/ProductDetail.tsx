@@ -153,7 +153,7 @@ const ProductDetailContent = () => {
                   >
                     <button
                       className="flex items-center gap-2 text-[12px] md:text-[13px] text-white px-3 py-1.5 rounded-[6px] hover:opacity-95 transition"
-                      style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                      style={{ background: '#004236' }}
                       onClick={() => navigate(`/v3/product-360-view/${productId}`)}
                     >
                       <img src={view360Icon} alt="360 View" className="w-4 h-4" />
@@ -283,7 +283,7 @@ const ProductDetailContent = () => {
                   <button
                     onClick={() => console.log('Add to cart click', { model, quantity })}
                     className="w-full flex items-center justify-center gap-2 text-white px-6 py-3 rounded hover:opacity-95 transition"
-                    style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                    style={{ background: '#004236' }}
                   >
                     <span>Add To Cart</span>
                   </button>

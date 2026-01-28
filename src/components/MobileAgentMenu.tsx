@@ -25,6 +25,7 @@ interface MobileAgentMenuProps {
 const MobileAgentMenu = ({ isOpen, onClose }: MobileAgentMenuProps) => {
   const { setIsLoggedIn, setUser } = useAuth();
   const { user } = useAuthData();
+  const isBuilder = user?.user_type === 'builder';
   const username = user?.user_name || 'User';
   const mobile_number = user?.mobile_number || '';
   const profilePhoto = user?.profile_photo_url || '';
@@ -66,14 +67,14 @@ const MobileAgentMenu = ({ isOpen, onClose }: MobileAgentMenuProps) => {
       {/* Navigation */}
       {/* Buyer Menu */}
       <nav className="flex flex-col gap-1 w-full">
-        <Link to="/agent/properties/listings" className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
+        <Link to={isBuilder ? "/builder/properties/listings" : "/agent/properties/listings"} className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
           <span className="mr-4 flex-shrink-0 text-[#BFA053]">
             <SavedHomesIcon />
           </span>
           <span className="ml-4 font-medium">My Listings</span>
         </Link>
         <div className={dividerClass} />
-        <Link to="/agent/homes3d" className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
+        <Link to={isBuilder ? "/builder/homes3d" : "/agent/homes3d"} className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
           <span className="mr-4 flex-shrink-0 text-[#BFA053]">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path fillRule="evenodd" clipRule="evenodd" d="M16.6667 12.5L10 6.66667L3.33333 12.5V16.6667H6.66667V13.3333H13.3333V16.6667H16.6667V12.5ZM18.3333 15.8333V11.6667L10 4.16667L1.66667 11.6667V15.8333C1.66667 16.2754 1.84226 16.6993 2.15482 17.0118C2.46738 17.3244 2.89131 17.5 3.33333 17.5H16.6667C17.1087 17.5 17.5326 17.3244 17.8452 17.0118C18.1577 16.6993 18.3333 16.2754 18.3333 15.8333Z" stroke="url(#paint0_linear_3d_homes)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -115,7 +116,7 @@ const MobileAgentMenu = ({ isOpen, onClose }: MobileAgentMenuProps) => {
           <span className="ml-4 font-medium">My Subscriptions</span>
         </Link>
         <div className={dividerClass} />
-        <Link to="/agent/profile" className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
+        <Link to={isBuilder ? "/builder/account-settings" : "/agent/profile"} className="flex items-center py-3 px-2 text-gray-900 hover:bg-gray-50 rounded-lg">
           <span className="mr-4 flex-shrink-0 text-[#BFA053]">
             <AccountSettingsIcon />
           </span>

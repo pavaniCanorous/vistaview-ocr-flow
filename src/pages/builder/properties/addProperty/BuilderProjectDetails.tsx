@@ -4,6 +4,7 @@ import Skeleton from '@mui/material/Skeleton';
 import { Calendar, Sparkles } from 'lucide-react';
 import { beautifyContent, BeautifyContentRequest } from '../../../../utils/api';
 import { showGlobalToast } from '../../../../utils/toast';
+import { useDarkMode } from '../../../../contexts/DarkModeContext';
 
 interface BuilderProjectDetailsProps {
   initialValues?: any;
@@ -26,6 +27,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
   onSaveDraft, 
   onNext 
 }) => {
+  const { isDarkMode } = useDarkMode();
   const [form, setForm] = useState({
     projectReraId: initialValues.projectReraId || '',
     reraVerified: initialValues.reraVerified || false,
@@ -239,17 +241,27 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
     onSaveDraft(form);
   };
 
+  const titleClass = isDarkMode ? 'text-white' : 'text-gray-900';
+  const subTextClass = isDarkMode ? 'text-white/70' : 'text-gray-600';
+  const helperTextClass = isDarkMode ? 'text-white/80' : 'text-gray-700';
+  const inputClass = isDarkMode
+    ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/50 focus:ring-[#F5EC9B]'
+    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]';
+  const dropdownMenuClass = isDarkMode ? 'bg-[#00382F] border-white/15' : 'bg-white border-gray-200';
+  const dropdownItemClass = isDarkMode ? 'text-white hover:bg-white/10' : 'text-gray-800 hover:bg-[#f3fdfa]';
+  const placeholderTextClass = isDarkMode ? 'text-white/50' : 'text-gray-400';
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <h2 className="text-2xl font-bold text-gray-900 mb-4">Add Builder & Project Details</h2>
+      <h2 className={`text-2xl font-bold mb-4 ${titleClass}`}>Add Builder & Project Details</h2>
 
       {/* Project Name and Address */}
       <div className="mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">
+        <h3 className={`text-lg font-semibold mb-1 ${titleClass}`}>
           {projectName || initialValues.name || 'Project Name'}
         </h3>
-        <p className="text-sm text-gray-600">{formatAddress()}</p>
+        <p className={`text-sm ${subTextClass}`}>{formatAddress()}</p>
       </div>
 
       {/* First Section - Two Column Layout */}
@@ -258,7 +270,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
         <div className="space-y-6">
           {/* Project RERA ID */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Project RERA Id
             </label>
             <div className="flex gap-2">
@@ -268,7 +280,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 value={form.projectReraId}
                 onChange={handleChange}
                 placeholder="Enter value"
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
               />
               <button
                 type="button"
@@ -282,28 +294,31 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
               </button>
             </div>
             {form.reraVerified && form.projectReraId && (
-              <p className="text-sm text-gray-700 mt-2">RERA : {form.projectReraId}</p>
+              <p className={`text-sm mt-2 ${helperTextClass}`}>RERA : {form.projectReraId}</p>
             )}
           </div>
 
           {/* Listing Type and Property Type */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-sm text-gray-600">Listing Type : <span className="font-semibold text-gray-900">{listingType || 'N/A'}</span></p>
+              <p className={`text-sm ${subTextClass}`}>Listing Type : <span className={`font-semibold ${titleClass}`}>{listingType || 'N/A'}</span></p>
             </div>
             <div>
-              <p className="text-sm text-gray-600">Property type : <span className="font-semibold text-gray-900">{getPropertyType()}</span></p>
+              <p className={`text-sm ${subTextClass}`}>Property type : <span className={`font-semibold ${titleClass}`}>{getPropertyType()}</span></p>
             </div>
           </div>
         </div>
 
         {/* Right Column - Builder Information Box */}
         <div>
-          <div className="p-4 rounded-lg border border-gray-300" style={{ background: 'rgba(240, 240, 240, 1)' }}>
+          <div
+            className={`p-4 rounded-lg border ${isDarkMode ? 'border-white/15 bg-white/5' : 'border-gray-300'}`}
+            style={isDarkMode ? undefined : { background: 'rgba(240, 240, 240, 1)' }}
+          >
             <div className="space-y-2">
-              <div className="text-sm font-semibold text-gray-900">{getBuilderName()}</div>
-              <div className="text-sm font-semibold text-gray-900">GST : {getGstNumber()}</div>
-              <div className="text-sm text-gray-700">{formatBuilderAddress()}</div>
+              <div className={`text-sm font-semibold ${titleClass}`}>{getBuilderName()}</div>
+              <div className={`text-sm font-semibold ${titleClass}`}>GST : {getGstNumber()}</div>
+              <div className={`text-sm ${helperTextClass}`}>{formatBuilderAddress()}</div>
             </div>
           </div>
         </div>
@@ -311,11 +326,11 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
       {/* Project Details Section - Full Width */}
       <div className="w-full mt-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Project Details</h3>
+        <h3 className={`text-lg font-semibold mb-4 ${titleClass}`}>Project Details</h3>
         <div className="grid grid-cols-3 gap-6">
           {/* Row 1 - Column 1: Construction status */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Construction status
             </label>
             <div className="relative">
@@ -323,13 +338,13 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 ref={constructionStatusTriggerRef}
                 type="button"
                 onClick={() => setShowConstructionStatusDropdown((open) => !open)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`w-full border rounded-lg px-4 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${inputClass}`}
               >
-                <span className={form.constructionStatus ? '' : 'text-gray-400'}>{form.constructionStatus || 'Select Construction Status'}</span>
-                <span className="ml-2 text-gray-400 text-xs">▼</span>
+                <span className={form.constructionStatus ? '' : placeholderTextClass}>{form.constructionStatus || 'Select Construction Status'}</span>
+                <span className={`ml-2 text-xs ${placeholderTextClass}`}>▼</span>
               </button>
               {showConstructionStatusDropdown && (
-                <div ref={constructionStatusDropdownRef} className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                <div ref={constructionStatusDropdownRef} className={`absolute z-50 mt-1 w-full rounded-lg shadow-lg max-h-56 overflow-y-auto border ${dropdownMenuClass}`}>
                   {constructionStatusOptions.map((status) => (
                     <button
                       key={status}
@@ -338,7 +353,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                         setForm((prev: typeof form) => ({ ...prev, constructionStatus: status }));
                         setShowConstructionStatusDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                      className={`w-full text-left px-4 py-2 text-sm ${dropdownItemClass}`}
                     >
                       {status}
                     </button>
@@ -350,7 +365,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
           {/* Row 1 - Column 2: Possession Date */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Possession Date
             </label>
             <div className="relative">
@@ -359,15 +374,15 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 name="possessionDate"
                 value={form.possessionDate}
                 onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a] pr-10"
+                className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 pr-10 ${inputClass}`}
               />
-              <Calendar size={18} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <Calendar size={18} className={`absolute right-3 top-1/2 transform -translate-y-1/2 pointer-events-none ${placeholderTextClass}`} />
             </div>
           </div>
 
           {/* Row 1 - Column 3: Total Land Area */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Total Land Area
             </label>
             <div className="flex gap-2">
@@ -376,7 +391,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 name="totalLandArea"
                 value={form.totalLandArea}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
                 placeholder=""
               />
               <div className="relative">
@@ -384,13 +399,13 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                   ref={totalLandAreaUnitTriggerRef}
                   type="button"
                   onClick={() => setShowTotalLandAreaUnitDropdown((open) => !open)}
-                  className="w-28 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                  className={`w-28 border rounded-lg px-3 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${inputClass}`}
                 >
-                  <span className={form.totalLandAreaUnit ? '' : 'text-gray-400'}>{form.totalLandAreaUnit || 'Sq. Ft.'}</span>
-                  <span className="ml-1 text-gray-400 text-xs">▼</span>
+                  <span className={form.totalLandAreaUnit ? '' : placeholderTextClass}>{form.totalLandAreaUnit || 'Sq. Ft.'}</span>
+                  <span className={`ml-1 text-xs ${placeholderTextClass}`}>▼</span>
                 </button>
                 {showTotalLandAreaUnitDropdown && (
-                  <div ref={totalLandAreaUnitDropdownRef} className="absolute z-50 mt-1 w-28 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                  <div ref={totalLandAreaUnitDropdownRef} className={`absolute z-50 mt-1 w-28 rounded-lg shadow-lg max-h-56 overflow-y-auto border ${dropdownMenuClass}`}>
                     {areaUnits.map((unit) => (
                       <button
                         key={unit}
@@ -399,7 +414,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                           setForm((prev: typeof form) => ({ ...prev, totalLandAreaUnit: unit }));
                           setShowTotalLandAreaUnitDropdown(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                        className={`w-full text-left px-3 py-2 text-sm ${dropdownItemClass}`}
                       >
                         {unit}
                       </button>
@@ -412,7 +427,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
           {/* Row 2 - Column 1: Basement sq. ft. */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Basement sq. ft.
             </label>
             <div className="flex gap-2">
@@ -421,7 +436,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 name="basementSqft"
                 value={form.basementSqft}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
                 placeholder=""
               />
               <div className="relative">
@@ -429,13 +444,13 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                   ref={basementSqftUnitTriggerRef}
                   type="button"
                   onClick={() => setShowBasementSqftUnitDropdown((open) => !open)}
-                  className="w-28 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                  className={`w-28 border rounded-lg px-3 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${inputClass}`}
                 >
-                  <span className={form.basementSqftUnit ? '' : 'text-gray-400'}>{form.basementSqftUnit || 'Sq. Ft.'}</span>
-                  <span className="ml-1 text-gray-400 text-xs">▼</span>
+                  <span className={form.basementSqftUnit ? '' : placeholderTextClass}>{form.basementSqftUnit || 'Sq. Ft.'}</span>
+                  <span className={`ml-1 text-xs ${placeholderTextClass}`}>▼</span>
                 </button>
                 {showBasementSqftUnitDropdown && (
-                  <div ref={basementSqftUnitDropdownRef} className="absolute z-50 mt-1 w-28 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                  <div ref={basementSqftUnitDropdownRef} className={`absolute z-50 mt-1 w-28 rounded-lg shadow-lg max-h-56 overflow-y-auto border ${dropdownMenuClass}`}>
                     {areaUnits.map((unit) => (
                       <button
                         key={unit}
@@ -444,7 +459,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                           setForm((prev: typeof form) => ({ ...prev, basementSqftUnit: unit }));
                           setShowBasementSqftUnitDropdown(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                        className={`w-full text-left px-3 py-2 text-sm ${dropdownItemClass}`}
                       >
                         {unit}
                       </button>
@@ -457,7 +472,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
           {/* Row 2 - Column 2: Total Towers / Villas / Plots */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Total Towers / Villas / Plots
             </label>
             <div className="flex gap-2">
@@ -466,7 +481,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 name="totalTowers"
                 value={form.totalTowers}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
                 placeholder=""
               />
               <div className="relative">
@@ -474,13 +489,13 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                   ref={totalTowersUnitTriggerRef}
                   type="button"
                   onClick={() => setShowTotalTowersUnitDropdown((open) => !open)}
-                  className="w-28 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                  className={`w-28 border rounded-lg px-3 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${inputClass}`}
                 >
-                  <span className={form.totalTowersUnit ? '' : 'text-gray-400'}>{form.totalTowersUnit || 'Towers'}</span>
-                  <span className="ml-1 text-gray-400 text-xs">▼</span>
+                  <span className={form.totalTowersUnit ? '' : placeholderTextClass}>{form.totalTowersUnit || 'Towers'}</span>
+                  <span className={`ml-1 text-xs ${placeholderTextClass}`}>▼</span>
                 </button>
                 {showTotalTowersUnitDropdown && (
-                  <div ref={totalTowersUnitDropdownRef} className="absolute z-50 mt-1 w-28 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                  <div ref={totalTowersUnitDropdownRef} className={`absolute z-50 mt-1 w-28 rounded-lg shadow-lg max-h-56 overflow-y-auto border ${dropdownMenuClass}`}>
                     {towerUnits.map((unit) => (
                       <button
                         key={unit}
@@ -489,7 +504,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                           setForm((prev: typeof form) => ({ ...prev, totalTowersUnit: unit }));
                           setShowTotalTowersUnitDropdown(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                        className={`w-full text-left px-3 py-2 text-sm ${dropdownItemClass}`}
                       >
                         {unit}
                       </button>
@@ -502,7 +517,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
           {/* Row 2 - Column 3: Total Units */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
               Total Units
             </label>
             <div className="flex gap-2">
@@ -511,7 +526,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                 name="totalUnits"
                 value={form.totalUnits}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
                 placeholder=""
               />
               <div className="relative">
@@ -519,13 +534,13 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                   ref={totalUnitsUnitTriggerRef}
                   type="button"
                   onClick={() => setShowTotalUnitsUnitDropdown((open) => !open)}
-                  className="w-28 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                  className={`w-28 border rounded-lg px-3 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${inputClass}`}
                 >
-                  <span className={form.totalUnitsUnit ? '' : 'text-gray-400'}>{form.totalUnitsUnit || 'Sq. Ft.'}</span>
-                  <span className="ml-1 text-gray-400 text-xs">▼</span>
+                  <span className={form.totalUnitsUnit ? '' : placeholderTextClass}>{form.totalUnitsUnit || 'Sq. Ft.'}</span>
+                  <span className={`ml-1 text-xs ${placeholderTextClass}`}>▼</span>
                 </button>
                 {showTotalUnitsUnitDropdown && (
-                  <div ref={totalUnitsUnitDropdownRef} className="absolute z-50 mt-1 w-28 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                  <div ref={totalUnitsUnitDropdownRef} className={`absolute z-50 mt-1 w-28 rounded-lg shadow-lg max-h-56 overflow-y-auto border ${dropdownMenuClass}`}>
                     {['Sq. Ft.', 'Units'].map((unit) => (
                       <button
                         key={unit}
@@ -534,7 +549,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
                           setForm((prev: typeof form) => ({ ...prev, totalUnitsUnit: unit }));
                           setShowTotalUnitsUnitDropdown(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                        className={`w-full text-left px-3 py-2 text-sm ${dropdownItemClass}`}
                       >
                         {unit}
                       </button>
@@ -549,9 +564,9 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
 
       {/* Describe the project */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Describe the project</h3>
+        <h3 className={`text-lg font-semibold mb-4 ${titleClass}`}>Describe the project</h3>
         <div>
-          <label className="block text-sm font-bold text-gray-900 mb-2">
+          <label className={`block text-sm font-bold mb-2 ${titleClass}`}>
             Details
           </label>
           <textarea
@@ -559,7 +574,7 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
             value={form.details}
             onChange={handleChange}
             rows={6}
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+            className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${inputClass}`}
             placeholder="Enter project description"
           />
           <div className="mt-2 flex justify-end">
@@ -582,7 +597,11 @@ const BuilderProjectDetails: React.FC<BuilderProjectDetailsProps> = ({
       <div className="flex justify-end gap-4 pt-4">
         <button
           onClick={handleSaveDraft}
-          className="px-6 py-2 border border-[#16634a] text-[#16634a] rounded-lg font-semibold hover:bg-gray-50"
+          className={`px-6 py-2 border rounded-lg font-semibold ${
+            isDarkMode
+              ? 'border-[#F5EC9B] text-[#F5EC9B] hover:bg-white/5'
+              : 'border-[#16634a] text-[#16634a] hover:bg-gray-50'
+          }`}
         >
           Save as draft
         </button>

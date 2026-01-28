@@ -69,7 +69,7 @@ const V3LandingHeader = () => {
 
     return (
         <header className="w-full fixed top-0 left-0 z-50">
-            <div className="bg-transparent">
+            <div className="theme-teal-gradient-bg">
                 <div className="w-full px-6 md:px-8 py-3 flex items-center justify-between">
                     {/* Logo */}
                     <Link to="/v3" className="cursor-pointer">
@@ -80,10 +80,10 @@ const V3LandingHeader = () => {
                     <div className="hidden md:flex items-center gap-6">
                         {/* Nav - Desktop */}
                         <nav className="flex items-center gap-16">
-                            <a href="#about" className="text-gold-gradient font-bold transition">{t('header.navigation.aboutUs')}</a>
-                            <a href="#how-it-works" className="text-gold-gradient font-bold transition">{t('header.navigation.howItWorks')}</a>
-                            <a href="#partners" className="text-gold-gradient font-bold transition">{t('header.navigation.ourPartners')}</a>
-                            <a href="#lend" className="text-gold-gradient font-bold transition">{t('header.navigation.lendWithUs')}</a>
+                            <a href="#about" className="text-white font-medium transition">{t('header.navigation.aboutUs')}</a>
+                            <a href="#how-it-works" className="text-white font-medium transition">{t('header.navigation.howItWorks')}</a>
+                            <a href="#partners" className="text-white font-medium transition">{t('header.navigation.ourPartners')}</a>
+                            <a href="#lend" className="text-white font-medium transition">{t('header.navigation.lendWithUs')}</a>
                         </nav>
 
                         {/* Controls */}

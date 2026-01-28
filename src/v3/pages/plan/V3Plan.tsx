@@ -7,10 +7,11 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import useIsMobile from '../../../hooks/useIsMobile';
 import useIsTab from '../../../hooks/useIsTab';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
 
 // Skeleton loader for mobile plan page
-const PlanSkeletonMobile = () => (
-  <div className="min-h-screen bg-white font-sans flex flex-col items-center justify-center p-6">
+const PlanSkeletonMobile: React.FC<{ dark?: boolean }> = ({ dark }) => (
+  <div className={`min-h-screen font-sans flex flex-col items-center justify-center p-6 ${dark ? 'bg-[#004236]' : 'bg-white'}`}>
     <div className="h-10 w-1/2 bg-gray-200 rounded mb-8 animate-pulse mx-auto" />
     <div className="space-y-6 w-full max-w-md">
       {[1,2,3].map(idx => (
@@ -33,8 +34,8 @@ const PlanSkeletonMobile = () => (
 );
 
 // Skeleton loader for desktop plan page
-const PlanSkeletonDesktop = () => (
-  <div className="min-h-screen bg-white font-sans flex flex-col items-center justify-center p-10">
+const PlanSkeletonDesktop: React.FC<{ dark?: boolean }> = ({ dark }) => (
+  <div className={`min-h-screen font-sans flex flex-col items-center justify-center p-10 ${dark ? 'bg-[#004236]' : 'bg-white'}`}>
     <div className="h-10 w-1/3 bg-gray-200 rounded mb-8 animate-pulse mx-auto" />
     <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl w-full mx-auto">
       {[1,2,3].map(idx => (
@@ -58,6 +59,7 @@ const V3Plan = () => {
     const { width } = useWindowSize();
     const isMobile = useIsMobile();
     const isTablet = useIsTab();
+    const { isDarkMode } = useDarkMode();
     const [plan, setPlan] = useState<any>(null);
     const { user } = useAuth();
     const [selectedPlan, setSelectedPlan] = useState<any>(null);
@@ -132,7 +134,7 @@ const V3Plan = () => {
     };
 
     if (plan === null) {
-      return (isMobile || isTablet) ? <PlanSkeletonMobile /> : <PlanSkeletonDesktop />;
+      return (isMobile || isTablet) ? <PlanSkeletonMobile dark={isDarkMode} /> : <PlanSkeletonDesktop dark={isDarkMode} />;
     }
 
     return isMobile || isTablet ? <MobilePlanUI {...planUIProps} /> : <WebPlanUI {...planUIProps} />;

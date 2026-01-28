@@ -3,6 +3,7 @@ import { Edit2, X } from 'lucide-react';
 import { useMasterData } from '../../../agent/properties/addProperty/hooks/useMasterDataContext';
 import Skeleton from '@mui/material/Skeleton';
 import UnitInventoryModal from './UnitInventoryModal';
+import { useDarkMode } from '../../../../contexts/DarkModeContext';
 
 interface UnitConfiguration {
   id: string;
@@ -39,6 +40,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
   onSaveDraft,
   onNext,
 }) => {
+  const { isDarkMode } = useDarkMode();
   const [form, setForm] = useState({
     configurationName: '',
     carpetAreaRange: '',
@@ -253,27 +255,30 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
       {/* Project Information */}
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">
+        <h3 className={`text-lg font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
           {projectName || initialValues.name || 'Project Name'}
         </h3>
-        <p className="text-sm text-gray-600 mb-2">{formatAddress()}</p>
-        <div className="flex gap-4 text-sm text-gray-600">
-          <span>RERA ID: <span className="font-semibold text-gray-900">{initialValues.projectReraId || 'N/A'}</span></span>
-          <span>Listing Type: <span className="font-semibold text-gray-900">{initialValues.listingType || 'N/A'}</span></span>
-          <span>Property Type: <span className="font-semibold text-gray-900">{locationData.propertyType_detail?.name || locationData.propertyType || 'N/A'}</span></span>
+        <p className={`text-sm mb-2 ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>{formatAddress()}</p>
+        <div className={`flex gap-4 text-sm ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>
+          <span>RERA ID: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{initialValues.projectReraId || 'N/A'}</span></span>
+          <span>Listing Type: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{initialValues.listingType || 'N/A'}</span></span>
+          <span>Property Type: <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{locationData.propertyType_detail?.name || locationData.propertyType || 'N/A'}</span></span>
         </div>
       </div>
 
       {/* Unit Configurations Form */}
-      <div className="border border-gray-200 rounded-lg p-6" style={{ background: 'rgba(240, 240, 240, 1)' }}>
-        <h3 className="text-xl text-gray-900 mb-4">Unit Configurations</h3>
+      <div
+        className={`border rounded-lg p-6 ${isDarkMode ? 'border-white/10 bg-[#00382F]' : 'border-gray-200'}`}
+        style={isDarkMode ? undefined : { background: 'rgba(240, 240, 240, 1)' }}
+      >
+        <h3 className={`text-xl mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Unit Configurations</h3>
         <div className="grid grid-cols-3 gap-6">
           {/* Configuration Name */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Configuration Name
             </label>
             <input
@@ -281,14 +286,18 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
               name="configurationName"
               value={form.configurationName}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                isDarkMode
+                  ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                  : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+              }`}
               placeholder="e.g., 1NE - 4BHK"
             />
           </div>
 
           {/* Carpet Area Range */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Carpet Area Range
             </label>
             <div className="flex gap-2">
@@ -297,10 +306,16 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 name="carpetAreaRange"
                 value={form.carpetAreaRange}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                }`}
                 placeholder="e.g., 500 - 800"
               />
-              <div className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-500 bg-gray-100 flex items-center justify-center">
+              <div className={`w-24 border rounded-lg px-3 py-2 text-sm flex items-center justify-center ${
+                isDarkMode ? 'border-white/20 text-white/80 bg-white/5' : 'border-gray-300 text-gray-500 bg-gray-100'
+              }`}>
                 Sq. Ft.
               </div>
             </div>
@@ -308,7 +323,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Built-Up area */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Built-Up area
             </label>
             <div className="flex gap-2">
@@ -317,10 +332,16 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 name="builtUpArea"
                 value={form.builtUpArea}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                }`}
                 placeholder="e.g., 500 - 800"
               />
-              <div className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-500 bg-gray-100 flex items-center justify-center">
+              <div className={`w-24 border rounded-lg px-3 py-2 text-sm flex items-center justify-center ${
+                isDarkMode ? 'border-white/20 text-white/80 bg-white/5' : 'border-gray-300 text-gray-500 bg-gray-100'
+              }`}>
                 Sq. Ft.
               </div>
             </div>
@@ -328,7 +349,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Total sq. ft. */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Total sq. ft.
             </label>
             <div className="flex gap-2">
@@ -337,10 +358,16 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 name="totalSqft"
                 value={form.totalSqft}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-[#00382F] text-white focus:ring-[#F5EC9B]'
+                    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                }`}
                 placeholder=""
               />
-              <div className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-500 bg-gray-100 flex items-center justify-center">
+              <div className={`w-24 border rounded-lg px-3 py-2 text-sm flex items-center justify-center ${
+                isDarkMode ? 'border-white/20 text-white/80 bg-white/5' : 'border-gray-300 text-gray-500 bg-gray-100'
+              }`}>
                 Sq. Ft.
               </div>
             </div>
@@ -348,7 +375,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Total Units for this configuration */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Total Units for this configuration
             </label>
             <div className="flex gap-2">
@@ -357,10 +384,16 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 name="totalUnits"
                 value={form.totalUnits}
                 onChange={handleChange}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-[#00382F] text-white focus:ring-[#F5EC9B]'
+                    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                }`}
                 placeholder=""
               />
-              <div className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-500 bg-gray-100 flex items-center justify-center">
+              <div className={`w-24 border rounded-lg px-3 py-2 text-sm flex items-center justify-center ${
+                isDarkMode ? 'border-white/20 text-white/80 bg-white/5' : 'border-gray-300 text-gray-500 bg-gray-100'
+              }`}>
                 Apartments
               </div>
             </div>
@@ -368,7 +401,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Towers */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Towers
             </label>
             <div className="relative">
@@ -376,15 +409,21 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 ref={towersTriggerRef}
                 type="button"
                 onClick={() => setShowTowersDropdown((open) => !open)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                className={`w-full border rounded-lg px-4 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-[#00382F] text-white focus:ring-[#F5EC9B]'
+                    : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                }`}
               >
-                <span className={form.towers ? '' : 'text-gray-400'}>{form.towers || 'Select Towers'}</span>
-                <span className="ml-2 text-gray-400 text-xs">▼</span>
+                <span className={form.towers ? '' : (isDarkMode ? 'text-white/50' : 'text-gray-400')}>{form.towers || 'Select Towers'}</span>
+                <span className={`ml-2 text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>▼</span>
               </button>
               {showTowersDropdown && (
                 <div
                   ref={towersDropdownRef}
-                  className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-y-auto"
+                  className={`absolute z-50 mt-1 w-full rounded-lg shadow-lg max-h-56 overflow-y-auto border ${
+                    isDarkMode ? 'bg-[#00382F] border-white/15' : 'bg-white border-gray-200'
+                  }`}
                 >
                   {towerOptions.map((tower) => (
                     <button
@@ -394,7 +433,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                         setForm((prev) => ({ ...prev, towers: tower }));
                         setShowTowersDropdown(false);
                       }}
-                      className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                      className={`w-full text-left px-4 py-2 text-sm ${isDarkMode ? 'text-white hover:bg-white/10' : 'text-gray-800 hover:bg-[#f3fdfa]'}`}
                     >
                       {tower}
                     </button>
@@ -406,7 +445,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Bedrooms */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Bedrooms
             </label>
             <input
@@ -414,7 +453,11 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
               name="bedrooms"
               value={form.bedrooms}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                isDarkMode
+                  ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                  : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+              }`}
               placeholder="e.g., 2"
               min="0"
             />
@@ -422,7 +465,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Half Bathrooms */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Half Bathrooms
             </label>
             <input
@@ -430,7 +473,11 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
               name="halfBathrooms"
               value={form.halfBathrooms}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                isDarkMode
+                  ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                  : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+              }`}
               placeholder="e.g., 0"
               min="0"
             />
@@ -438,7 +485,7 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Full Bathrooms */}
           <div>
-            <label className="block text-sm font-bold text-gray-900 mb-2">
+            <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               Full Bathrooms
             </label>
             <input
@@ -446,7 +493,11 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
               name="fullBathrooms"
               value={form.fullBathrooms}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+              className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                isDarkMode
+                  ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                  : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+              }`}
               placeholder="e.g., 2"
               min="0"
             />
@@ -454,10 +505,10 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
 
           {/* Set your price - Price Starts from */}
           <div className="col-span-3">
-            <h4 className="text-xl text-gray-900 mb-1">Set your price</h4>
+            <h4 className={`text-xl mb-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Set your price</h4>
             <div className="flex items-end justify-between gap-4">
               <div>
-                <label className="block text-sm font-bold text-gray-900 mb-2">
+                <label className={`block text-sm font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                   Price Starts from
                 </label>
                 <div className="flex gap-2">
@@ -466,10 +517,16 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                     name="price"
                     value={form.price}
                     onChange={handleChange}
-                    className="w-48 border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                    className={`w-48 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                      isDarkMode
+                        ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                        : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                    }`}
                     placeholder="e.g., 3.96 Cr"
                   />
-                  <div className="w-16 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-500 bg-gray-100 flex items-center justify-center">
+                  <div className={`w-16 border rounded-lg px-3 py-2 text-sm flex items-center justify-center ${
+                    isDarkMode ? 'border-white/20 text-white/80 bg-white/5' : 'border-gray-300 text-gray-500 bg-gray-100'
+                  }`}>
                     Rs
                   </div>
                 </div>
@@ -479,7 +536,11 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-6 py-2 border border-[#16634a] text-[#16634a] rounded-lg font-semibold hover:bg-gray-50"
+                  className={`px-6 py-2 border rounded-lg font-semibold ${
+                    isDarkMode
+                      ? 'border-[#F5EC9B] text-[#F5EC9B] hover:bg-white/5'
+                      : 'border-[#16634a] text-[#16634a] hover:bg-gray-50'
+                  }`}
                 >
                   Reset
                 </button>
@@ -504,37 +565,37 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
         {unitConfigurations.map((config) => (
           <div
             key={config.id}
-            className="rounded-lg p-6 relative"
-            style={{ background: '#e4f0ef' }}
+            className={`rounded-lg p-6 relative border ${isDarkMode ? 'bg-[#00382F] border-white/10' : ''}`}
+            style={isDarkMode ? undefined : { background: '#e4f0ef' }}
           >
             <div className="flex items-start justify-between mb-4">
               {/* Left Section */}
               <div className="flex-1">
                 {/* Title */}
-                <h4 className="text-lg font-semibold text-[#16634a] mb-3">{config.name}</h4>
+                <h4 className={`text-lg font-semibold mb-3 ${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'}`}>{config.name}</h4>
                 
                 {/* Property Details */}
-                <div className="space-y-1 text-sm text-gray-700 mb-3">
+                <div className={`space-y-1 text-sm mb-3 ${isDarkMode ? 'text-white/80' : 'text-gray-700'}`}>
                   <div>
-                    Total Area : <span className="font-bold text-gray-900">{config.totalSqft} Sq. ft</span>
+                    Total Area : <span className={`font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{config.totalSqft} Sq. ft</span>
                   </div>
                   <div>
-                    Towers : <span className="font-bold text-gray-900">{config.towers}</span>
+                    Towers : <span className={`font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{config.towers}</span>
                   </div>
                   {config.bedrooms && (
                     <div>
-                      Bedrooms : <span className="font-bold text-gray-900">{config.bedrooms}</span>
+                      Bedrooms : <span className={`font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{config.bedrooms}</span>
                     </div>
                   )}
                   {(config.fullBathrooms || config.halfBathrooms) && (
                     <div>
-                      Bathrooms : <span className="font-bold text-gray-900">
+                      Bathrooms : <span className={`font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                         {config.fullBathrooms || '0'} Full
                         {config.halfBathrooms && parseInt(config.halfBathrooms) > 0 && `, ${config.halfBathrooms} Half`}
                       </span>
                     </div>
                   )}
-                  <div className="font-bold text-[#16634a]">
+                  <div className={`font-bold ${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'}`}>
                     Rs. {config.price} Onwards
                   </div>
                 </div>
@@ -543,8 +604,12 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedInventoryConfig(config.id)}
-                  className="flex items-center gap-1 text-[#16634a] text-sm font-semibold border border-[#16634a] px-3 py-1 rounded hover:bg-[#16634a] hover:text-white transition mt-2"
-                  style={{ background: '#e4f0ef' }}
+                  className={`flex items-center gap-1 text-sm font-semibold px-3 py-1 rounded transition mt-2 border ${
+                    isDarkMode
+                      ? 'text-[#F5EC9B] border-[#F5EC9B] hover:bg-white/5'
+                      : 'text-[#16634a] border-[#16634a] hover:bg-[#16634a] hover:text-white'
+                  }`}
+                  style={isDarkMode ? undefined : { background: '#e4f0ef' }}
                 >
                   <Edit2 size={14} />
                   {config.hasInventory ? 'Unit level inventory' : 'Configure Unit'}
@@ -557,8 +622,12 @@ const UnitConfigurations: React.FC<UnitConfigurationsProps> = ({
                 <button
                   type="button"
                   onClick={() => handleEdit(config.id)}
-                  className="flex items-center gap-1 text-[#16634a] text-sm font-semibold border border-[#16634a] px-3 py-1 rounded hover:bg-[#16634a] hover:text-white transition"
-                  style={{ background: '#e4f0ef' }}
+                  className={`flex items-center gap-1 text-sm font-semibold px-3 py-1 rounded transition border ${
+                    isDarkMode
+                      ? 'text-[#F5EC9B] border-[#F5EC9B] hover:bg-white/5'
+                      : 'text-[#16634a] border-[#16634a] hover:bg-[#16634a] hover:text-white'
+                  }`}
+                  style={isDarkMode ? undefined : { background: '#e4f0ef' }}
                 >
                   <Edit2 size={14} />
                   Edit

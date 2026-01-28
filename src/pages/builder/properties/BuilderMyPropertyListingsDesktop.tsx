@@ -10,6 +10,7 @@ import Slider from '@mui/material/Slider';
 import Popover from '@mui/material/Popover';
 import { PROPERTY_API_BASE_URL } from '../../../config/api.config';
 import ProjectPDFs from './ProjectPDFs';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
 
 const TABS = ['My Projects', 'Project PDFs'];
 
@@ -21,6 +22,7 @@ const STATUS_OPTIONS = [
 
 const BuilderMyPropertyListingsDesktop: React.FC = () => {
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
   const [activeTab, setActiveTab] = useState(0);
   const [searchInput, setSearchInput] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
@@ -479,23 +481,36 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
     const viewCount = property.view_count || 0;
     const saveCount = property.save_count || 0;
 
+    const cardBg = isDarkMode
+      ? (property.status === 'inactive' ? 'rgba(255,255,255,0.06)' : '#00382F')
+      : (property.status === 'inactive' ? '#F3F3F3' : '#FFFFFF');
+    const cardBorder = isDarkMode ? 'rgba(255,255,255,0.15)' : '#E5E7EB';
+    const titleColor = isDarkMode ? '#FFFFFF' : '#222';
+    const metaColor = isDarkMode ? 'rgba(255,255,255,0.85)' : '#222';
+    const subTextColor = isDarkMode ? 'rgba(255,255,255,0.60)' : '#7C7C7C';
+    const dividerColor = isDarkMode ? 'rgba(255,255,255,0.30)' : '#C4C4C4';
+    const chipBg = isDarkMode ? 'rgba(255,255,255,0.10)' : '#D0F2EBB2';
+    const chipNumberColor = isDarkMode ? '#F5EC9B' : '#179381';
+    const chipTextColor = isDarkMode ? 'rgba(255,255,255,0.85)' : '#222';
+
     return (
       <div
-        className="flex bg-white mb-6 items-center border border-[#E5E7EB] relative w-full"
+        className="flex mb-6 items-center border relative w-full"
         style={{
           minHeight: 200,
           borderRadius: 10,
           boxSizing: 'border-box',
           padding: 0,
           overflow: 'hidden',
-          background: property.status === 'inactive' ? '#F3F3F3' : undefined,
+          background: cardBg,
+          borderColor: cardBorder,
         }}
       >
         {property.main_photo_url ? (
           <div style={{ position: 'relative', width: 233, height: 230, marginLeft: 4, marginRight: 36 }}>
             {imageLoading && (
               <div style={{
-                position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, background: '#F0F0F0', borderRadius: 10
+                position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, background: isDarkMode ? 'rgba(255,255,255,0.06)' : '#F0F0F0', borderRadius: 10
               }}>
                 <div className="w-10 h-10 border-4 border-t-4 border-t-[#007E67] border-gray-300 rounded-full animate-spin" />
               </div>
@@ -523,7 +538,7 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
               width: 233,
               height: 230,
               borderRadius: 10,
-              background: '#F0F0F0',
+              background: isDarkMode ? 'rgba(255,255,255,0.06)' : '#F0F0F0',
               marginLeft: 4,
               marginRight: 36,
               flexShrink: 0,
@@ -543,28 +558,28 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
                   fontSize: 24,
                   lineHeight: '30px',
                   letterSpacing: '-0.5px',
-                  color: '#222',
+                  color: titleColor,
                   maxWidth: 600,
                 }}
               >
                 {property.name}
               </div>
-              <div className="text-[#7C7C7C] text-[15px] mb-2 truncate">{property.address}</div>
-              <div className="flex items-center gap-4 text-[15px] mb-2 text-[#222] font-medium">
+              <div className={`text-[15px] mb-2 truncate ${isDarkMode ? 'text-white/60' : 'text-[#7C7C7C]'}`}>{property.address}</div>
+              <div className="flex items-center gap-4 text-[15px] mb-2 font-medium" style={{ color: metaColor }}>
                 <span>{property.property_type?.name || property.property_type || 'Apartment'}</span>
-                <span className="text-[#C4C4C4]">|</span>
+                <span style={{ color: dividerColor }}>|</span>
                 <span>{property.status === 'published' ? 'Under Construction' : property.status || 'Under Construction'}</span>
-                <span className="text-[#C4C4C4]">|</span>
+                <span style={{ color: dividerColor }}>|</span>
                 <span>{property.total_sqft ? `${(property.total_sqft / 1000).toFixed(1)} lakh Sq. Ft.` : '--'}</span>
                 {property.floors && (
                   <>
-                    <span className="text-[#C4C4C4]">|</span>
+                    <span style={{ color: dividerColor }}>|</span>
                     <span>{property.floors} Floors</span>
                   </>
                 )}
                 {property.total_units && (
                   <>
-                    <span className="text-[#C4C4C4]">|</span>
+                    <span style={{ color: dividerColor }}>|</span>
                     <span>{property.total_units} Residencies</span>
                   </>
                 )}
@@ -582,10 +597,10 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
                 {property.selling_price ? `Starts from Rs. ${(property.selling_price / 10000000).toFixed(2)} Cr` : '--'}
               </div>
               <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <span className="italic text-black text-[13px]">Added on {addedDate}</span>
+                <span className={`italic text-[13px] ${isDarkMode ? 'text-white/80' : 'text-black'}`}>Added on {addedDate}</span>
                 <span
                   style={{
-                    background: '#D0F2EBB2',
+                    background: chipBg,
                     padding: '4px 10px',
                     borderRadius: '4px',
                     display: 'inline-block',
@@ -593,12 +608,12 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
                     marginLeft: '8px',
                   }}
                 >
-                  <span style={{ color: '#179381', fontWeight: 700 }}>{daysOnVistaview}</span>
-                  <span style={{ color: '#222', fontWeight: 400 }}> days on Vistaview</span>
+                  <span style={{ color: chipNumberColor, fontWeight: 700 }}>{daysOnVistaview}</span>
+                  <span style={{ color: chipTextColor, fontWeight: 400 }}> days on Vistaview</span>
                 </span>
                 <span
                   style={{
-                    background: '#D0F2EBB2',
+                    background: chipBg,
                     padding: '4px 10px',
                     borderRadius: '4px',
                     display: 'inline-block',
@@ -606,12 +621,12 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
                     marginLeft: '8px',
                   }}
                 >
-                  <span style={{ color: '#179381', fontWeight: 700 }}>{viewCount}</span>
-                  <span style={{ color: '#222', fontWeight: 400 }}> views</span>
+                  <span style={{ color: chipNumberColor, fontWeight: 700 }}>{viewCount}</span>
+                  <span style={{ color: chipTextColor, fontWeight: 400 }}> views</span>
                 </span>
                 <span
                   style={{
-                    background: '#D0F2EBB2',
+                    background: chipBg,
                     padding: '4px 10px',
                     borderRadius: '4px',
                     display: 'inline-block',
@@ -619,8 +634,8 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
                     marginLeft: '8px',
                   }}
                 >
-                  <span style={{ color: '#179381', fontWeight: 700 }}>{saveCount}</span>
-                  <span style={{ color: '#222', fontWeight: 400 }}> saves</span>
+                  <span style={{ color: chipNumberColor, fontWeight: 700 }}>{saveCount}</span>
+                  <span style={{ color: chipTextColor, fontWeight: 400 }}> saves</span>
                 </span>
               </div>
             </div>
@@ -641,7 +656,11 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
         {/* Edit & Share buttons */}
         <div className="flex flex-col gap-4 min-w-[120px] items-center h-full justify-center pr-10">
           <button
-            className="flex items-center gap-2 border-[2px] border-[#004236] px-2 py-2 rounded-lg text-black bg-white hover:bg-[#F0FDF4] transition-all text-[15px] font-normal w-[90px] justify-center"
+            className={`flex items-center gap-2 border-[2px] px-2 py-2 rounded-lg transition-all text-[15px] font-normal w-[90px] justify-center ${
+              isDarkMode
+                ? 'border-white/20 text-white bg-white/10 hover:bg-white/15'
+                : 'border-[#004236] text-black bg-white hover:bg-[#F0FDF4]'
+            }`}
             onClick={() => navigate(`/builder/properties/${property.property_id}`)}
           >
             <img src={EditIcon} alt="Edit" className="w-5 h-5" />
@@ -649,14 +668,18 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
           </button>
           {property.status === 'inactive' ? (
             <button
-              className="flex items-center gap-2 border-[2px] border-[#004236] px-2 py-2 rounded-lg text-black bg-white hover:bg-[#F0FDF4] transition-all text-[15px] font-normal w-[120px] justify-center whitespace-nowrap"
+              className={`flex items-center gap-2 border-[2px] px-2 py-2 rounded-lg transition-all text-[15px] font-normal w-[120px] justify-center whitespace-nowrap ${
+                isDarkMode
+                  ? 'border-white/20 text-white bg-white/10 hover:bg-white/15'
+                  : 'border-[#004236] text-black bg-white hover:bg-[#F0FDF4]'
+              }`}
               onClick={() => handleRepublish(property)}
               disabled={republishLoadingId === property.property_id}
             >
               {republishLoadingId === property.property_id ? (
                 <span className="w-5 h-5 flex items-center justify-center">
                   <svg className="animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="12" r="10" stroke="#004236" strokeWidth="4" strokeDasharray="60 20" />
+                    <circle cx="12" cy="12" r="10" stroke={isDarkMode ? '#F5EC9B' : '#004236'} strokeWidth="4" strokeDasharray="60 20" />
                   </svg>
                 </span>
               ) : (
@@ -681,12 +704,12 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex flex-col items-center bg-white min-h-screen">
+    <div className={`w-full flex flex-col items-center min-h-screen ${isDarkMode ? 'bg-[#004236]' : 'bg-white'}`}>
       <div className="w-full px-6 md:px-8">
         {/* Title and Action Buttons */}
         <div className="flex justify-between items-center mt-4 mb-2 relative">
           <div style={{ width: 320, height: 40, visibility: 'hidden' }}></div>
-          <h1 className="text-[30px] font-light text-[#222] text-center">My Property Listings</h1>
+          <h1 className={`text-[30px] font-light text-center ${isDarkMode ? 'text-white' : 'text-[#222]'}`}>My Property Listings</h1>
           <div className="flex items-center gap-3" style={{ width: 320, justifyContent: 'flex-end' }}>
             <input
               ref={fileInputRef}
@@ -737,7 +760,11 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
             />
             <button
               onClick={() => navigate('/builder/properties/pdf-upload')}
-              className="flex items-center gap-2 px-4 py-2 border border-[#E5E7EB] rounded-lg text-[#222] text-sm font-normal hover:bg-gray-50 whitespace-nowrap"
+              className={`flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-normal whitespace-nowrap ${
+                isDarkMode
+                  ? 'border-white/20 text-white hover:bg-white/10'
+                  : 'border-[#E5E7EB] text-[#222] hover:bg-gray-50'
+              }`}
             >
               <Upload size={18} />
               <span>Upload Brochure</span>
@@ -756,11 +783,17 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-8 border-b border-[#E5E7EB] mb-2">
+        <div className={`flex gap-8 border-b mb-2 ${isDarkMode ? 'border-white/20' : 'border-[#E5E7EB]'}`}>
           {TABS.map((tab, idx) => (
             <button
               key={tab}
-              className={`px-0 pb-3 text-lg font-normal border-b-2 transition-colors ${activeTab === idx ? 'border-b-2 border-transparent bg-clip-text text-transparent' : 'border-transparent text-[#7C7C7C]'}`}
+              className={`px-0 pb-3 text-lg font-normal border-b-2 transition-colors ${
+                activeTab === idx
+                  ? 'border-b-2 border-transparent bg-clip-text text-transparent'
+                  : isDarkMode
+                    ? 'border-transparent text-white/70 hover:text-white'
+                    : 'border-transparent text-[#7C7C7C]'
+              }`}
               onClick={() => setActiveTab(idx)}
               style={activeTab === idx
                 ? {
@@ -782,7 +815,7 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
         <div className="flex items-center gap-4 mb-3 relative">
           {/* Search bar with location filter */}
           <div className="w-[420px] flex items-center gap-2 h-10 relative ml-4">
-            <Search size={20} className="text-[#004236]" />
+            <Search size={20} className={isDarkMode ? 'text-white/80' : 'text-[#004236]'} />
             {locationFilter && (
               <div className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded text-sm">
                 <span>{locationFilter}</span>
@@ -795,13 +828,13 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
               </div>
             )}
             <input
-              className="outline-none flex-1 text-base font-normal min-w-[80px] bg-transparent pl-1"
+              className={`outline-none flex-1 text-base font-normal min-w-[80px] bg-transparent pl-1 ${isDarkMode ? 'text-white placeholder:text-white/60' : 'text-[#222]'}`}
               placeholder="Search properties..."
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
               style={{fontFamily: 'Inter'}}
             />
-            <div className="absolute left-0 right-0 -bottom-2 h-[2px] bg-[#E0E0E0] w-full" />
+            <div className={`absolute left-0 right-0 -bottom-2 h-[2px] w-full ${isDarkMode ? 'bg-white/20' : 'bg-[#E0E0E0]'}`} />
           </div>
 
           {/* Filter buttons */}
@@ -809,7 +842,11 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
             {['Property Type', 'Status', 'Beds & Bath'].map(filter => (
               <button
                 key={filter}
-                className="border border-[#E5E7EB] px-4 py-2 rounded-lg bg-white text-green-900 hover:bg-green-50 text-sm font-normal flex-shrink-0 flex-grow-0 whitespace-nowrap flex items-center gap-1"
+                className={`border px-4 py-2 rounded-lg text-sm font-normal flex-shrink-0 flex-grow-0 whitespace-nowrap flex items-center gap-1 ${
+                  isDarkMode
+                    ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
+                    : 'border-[#E5E7EB] bg-white text-green-900 hover:bg-green-50'
+                }`}
                 style={{ minWidth: 'max-content' }}
                 onClick={e => {
                   setActiveFilter(filter);
@@ -829,15 +866,15 @@ const BuilderMyPropertyListingsDesktop: React.FC = () => {
         {activeTab === 0 ? (
           <div className="mt-2 w-full mx-auto px-2">
             {loading ? (
-              <div className="text-center py-10">Loading properties...</div>
+              <div className={`text-center py-10 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Loading properties...</div>
             ) : properties.length === 0 ? (
-              <div className="text-center py-10">No properties found.</div>
+              <div className={`text-center py-10 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>No properties found.</div>
             ) : (
               <>
                 {properties.map(property => (
                   <PropertyCard key={property.property_id || property.name + property.address} property={property} />
                 ))}
-                {loadingMore && <div className="text-center py-4">Loading more...</div>}
+                {loadingMore && <div className={`text-center py-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Loading more...</div>}
               </>
             )}
           </div>

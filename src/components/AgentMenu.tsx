@@ -5,6 +5,7 @@ import { SavedHomesIcon, OrdersIcon, MySubscriptionsIcon, AccountSettingsIcon, S
 import { useNavigate } from 'react-router-dom';
 import { CryptoStorage } from '../utils/storage';
 import { showGlobalToast } from '../utils/toast';
+import { useDarkMode } from '../contexts/DarkModeContext';
 
 interface AgentMenuProps {
   navLink: (path: string, translationKey: string) => React.ReactNode;
@@ -15,12 +16,14 @@ const AgentMenu: React.FC<AgentMenuProps> = ({ navLink }) => {
   const { setUser, setIsLoggedIn } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
   const username = useAuthData().user?.user_name || 'User';
+  const isBuilder = useAuthData().user?.user_type === 'builder';
+  const { isDarkMode } = useDarkMode();
   const navigate = useNavigate();
   const profileMenuItems = [
     {
       label: 'My Account settings',
       icon: <AccountSettingsIcon />,
-      to: '/agent/profile',
+      to: isBuilder ? '/builder/account-settings' : '/agent/profile',
     },
     {
       label: 'My Subscriptions',
@@ -97,11 +100,11 @@ const AgentMenu: React.FC<AgentMenuProps> = ({ navLink }) => {
             </div>
             {/* Dropdown (screenshot style) */}
             {showDropdown && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-lg border border-gray-100 py-4 z-50 animate-fade-in">
+              <div className={`absolute right-0 mt-2 w-64 rounded-2xl shadow-lg border py-4 z-50 animate-fade-in ${isDarkMode ? 'bg-[#00382F] border-white/10' : 'bg-white border-gray-100'}`}>
                 {profileMenuItems.map((item, idx) => (
                   <div key={item.label}>
                     <button
-                      className="flex items-center w-full px-6 py-3 font-medium text-base hover:bg-gray-50 transition"
+                      className={`flex items-center w-full px-6 py-3 font-medium text-base transition ${isDarkMode ? 'hover:bg-white/10' : 'hover:bg-gray-50'}`}
                       style={{ border: 'none', background: 'none', outline: 'none', cursor: 'pointer', color: 'inherit' }}
                       onClick={() => {
                         if (item.onClick) item.onClick();
@@ -110,7 +113,7 @@ const AgentMenu: React.FC<AgentMenuProps> = ({ navLink }) => {
                       }}
                     >
                       <span className="mr-4 flex-shrink-0 text-[#BFA053]">{item.icon}</span>
-                      <span className="text-black">{item.label}</span>
+                      <span className={isDarkMode ? 'text-white' : 'text-black'}>{item.label}</span>
                     </button>
                     {idx < profileMenuItems.length - 1 && <hr className="mx-6 border-t border-[#BFA053] opacity-40" />}
                   </div>
