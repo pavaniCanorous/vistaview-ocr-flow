@@ -17,6 +17,7 @@ import { showGlobalToast } from '../../../../utils/toast';
 import { useContext } from 'react';
 import { ToastContext } from '../../../../App';
 import { useAuthData } from '../../../../contexts/AuthContext';
+import { useDarkMode } from '../../../../contexts/DarkModeContext';
 import { MasterDataProvider } from '../../../agent/properties/addProperty/hooks/useMasterDataContext';
 import ButtonLoader from '../../../../components/ButtonLoader';
 
@@ -46,6 +47,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
   const { showToast } = useContext(ToastContext);   
+  const { isDarkMode } = useDarkMode();
   const [userData, setUserData] = useState<any>(null);
   const [isLoadingProperty, setIsLoadingProperty] = useState(false);
 
@@ -89,7 +91,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
     setLocationData(prev => ({ ...prev, ...updates }));
   };
 
-  const [propertyInfoData, setPropertyInfoData] = useState({});
+  const [propertyInfoData, setPropertyInfoData] = useState<any>({});
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -1277,34 +1279,38 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
     <MasterDataProvider>
       {isLoadingProperty && (
         <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-8 flex flex-col items-center">
+          <div className={`rounded-lg shadow-lg p-8 flex flex-col items-center ${isDarkMode ? 'bg-[#00382F] text-white' : 'bg-white'}`}>
             <ButtonLoader text="Processing..." />
           </div>
         </div>
       )}
-      <div className="min-h-screen bg-white">
+      <div className={`min-h-screen ${isDarkMode ? 'bg-[#004236] text-white' : 'bg-white text-gray-900'}`}>
         <Header />
         {/* Full width header section close to navbar */}
-        <div className="w-full bg-white pt-4 pb-6">
+        <div className={`w-full pt-4 pb-6 ${isDarkMode ? 'bg-transparent' : 'bg-white'}`}>
           <div className="w-full px-6 md:px-8 relative flex items-start">
             {/* Left side: Back Button and Property Information */}
             <div className="flex items-center gap-4 flex-shrink-0">
               <button
                 onClick={handleBack}
-                className="flex items-center gap-2 text-gray-700 bg-gray-200 transition-colors w-fit px-3 py-1.5 rounded hover:bg-gray-300 hover:text-[#16634a]"
+                className={`flex items-center gap-2 transition-colors w-fit px-3 py-1.5 rounded ${
+                  isDarkMode
+                    ? 'text-white bg-white/10 hover:bg-white/20'
+                    : 'text-gray-700 bg-gray-200 hover:bg-gray-300 hover:text-[#16634a]'
+                }`}
               >
                 <ArrowLeft size={20} />
                 <span>Back</span>
               </button>
 
               <div>
-                <h2 className="text-sm font-semibold text-gray-700 mb-1">Property Listing</h2>
-                <p className="text-xs text-gray-600">List your property with more details & amenities to attract the buyer</p>
+                <h2 className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>Property Listing</h2>
+                <p className={`text-xs ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>List your property with more details & amenities to attract the buyer</p>
               </div>
             </div>
 
             {/* Main Title - Centered on same line */}
-            <h1 className="absolute left-1/2 transform -translate-x-1/2 text-2xl md:text-3xl font-bold text-gray-900 whitespace-nowrap">
+            <h1 className={`absolute left-1/2 transform -translate-x-1/2 text-2xl md:text-3xl font-bold whitespace-nowrap ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               {id ? 'Edit Property' : 'Add New Property'}
             </h1>
             
@@ -1320,18 +1326,22 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
             {step === 1 && (
               <div className="mb-6 grid grid-cols-2 gap-4 max-w-4xl mx-auto">
                 <div className="relative">
-                  <label className="block text-xl font-semibold text-gray-900 mb-2">What are you listing?</label>
+                  <label className={`block text-xl font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>What are you listing?</label>
                   <div className="relative" ref={listingTypeDropdownRef}>
                     <button
                       type="button"
                       onClick={() => setShowListingTypeDropdown(!showListingTypeDropdown)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                      className={`w-full border rounded-lg px-4 py-2 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 ${
+                        isDarkMode
+                          ? 'border-white/20 bg-[#00382F] text-white focus:ring-[#F5EC9B]'
+                          : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                      }`}
                     >
                       <span>{listingType}</span>
-                      <ChevronDown size={18} className="text-gray-400" />
+                      <ChevronDown size={18} className={isDarkMode ? 'text-white/70' : 'text-gray-400'} />
                     </button>
                     {showListingTypeDropdown && (
-                      <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg">
+                      <div className={`absolute z-50 mt-1 w-full rounded-lg shadow-lg border ${isDarkMode ? 'bg-[#00382F] border-white/15' : 'bg-white border-gray-200'}`}>
                         <button
                           type="button"
                           onClick={() => {
@@ -1339,7 +1349,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                             setShowListingTypeDropdown(false);
                             setStep(1); // Reset to first step when changing listing type
                           }}
-                          className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                          className={`w-full text-left px-4 py-2 text-sm ${isDarkMode ? 'text-white hover:bg-white/10' : 'text-gray-800 hover:bg-[#f3fdfa]'}`}
                         >
                           Project (Multiple Units)
                         </button>
@@ -1350,7 +1360,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                             setShowListingTypeDropdown(false);
                             setStep(1); // Reset to first step when changing listing type
                           }}
-                          className="w-full text-left px-4 py-2 text-sm text-gray-800 hover:bg-[#f3fdfa]"
+                          className={`w-full text-left px-4 py-2 text-sm ${isDarkMode ? 'text-white hover:bg-white/10' : 'text-gray-800 hover:bg-[#f3fdfa]'}`}
                         >
                           Project (Single Unit)
                         </button>
@@ -1359,20 +1369,24 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xl font-semibold text-gray-900 mb-2">What is your project Name</label>
+                  <label className={`block text-xl font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>What is your project Name</label>
                   <input
                     type="text"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
                     placeholder="Enter project name"
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#16634a]"
+                    className={`w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 ${
+                      isDarkMode
+                        ? 'border-white/20 bg-[#00382F] text-white placeholder:text-white/60 focus:ring-[#F5EC9B]'
+                        : 'border-gray-300 bg-white text-gray-700 focus:ring-[#16634a]'
+                    }`}
                   />
                 </div>
               </div>
             )}
 
             {/* Progress Indicator - Centered and Wider */}
-            <div className="mb-0">
+            <div className="mb-6">
               <div className="relative w-full max-w-[95%] mx-auto">
                 {/* Continuous line behind all circles */}
                 <div className="absolute top-4 h-0.5 flex z-0" style={{ 
@@ -1384,7 +1398,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                     return (
                       <div
                         key={`line-${index}`}
-                        className="flex-1 bg-gray-300"
+                        className={`flex-1 ${isDarkMode ? 'bg-white/20' : 'bg-gray-300'}`}
                       />
                     );
                   })}
@@ -1404,7 +1418,9 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                               ? 'border-transparent'
                               : isCurrent
                               ? 'border-transparent'
-                              : 'bg-white border-gray-300'
+                              : isDarkMode
+                                ? 'bg-[#00382F] border-white/20'
+                                : 'bg-white border-gray-300'
                           }`}
                           style={
                             isCompleted || isCurrent
@@ -1431,8 +1447,8 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                         <span
                           className={`text-xs mt-2 text-center ${
                             isCurrent
-                              ? 'text-[#16634a] font-semibold'
-                              : 'text-gray-500'
+                              ? (isDarkMode ? 'text-[#F5EC9B] font-semibold' : 'text-[#16634a] font-semibold')
+                              : (isDarkMode ? 'text-white/70' : 'text-gray-500')
                           }`}
                         >
                           {stepItem.name}
@@ -1445,7 +1461,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
             </div>
 
             {/* Step Content - Full Width */}
-            <div className="bg-white rounded-lg p-6 md:p-8 mb-6 w-full -mt-2">
+            <div className={`rounded-lg p-6 md:p-8 mb-6 w-full -mt-2 ${isDarkMode ? 'bg-[#00382F] border border-white/10' : 'bg-white'}`}>
               {step === 1 && (
                 <PropertyLocation
                   locationData={locationData}
@@ -1485,7 +1501,7 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                       }}
                       onNext={(values) => {
                         setPropertyInfoData({ ...propertyInfoData, ...values });
-                        handleUnitConfigurationsNext();
+                        handleUnitConfigurationsNext(values);
                       }}
                     />
                   )}
@@ -1513,15 +1529,19 @@ const AddOrUpdatePropertyWizard: React.FC = () => {
                   )}
                   {step === 6 && (
                     <div className="p-6">
-                      <div className="text-2xl font-bold mb-4">Pricing & Sales</div>
+                      <div className={`text-2xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Pricing & Sales</div>
                       <div className="flex flex-col items-center justify-center py-20">
-                        <div className="text-xl text-gray-500 mb-2">Yet to be designed</div>
-                        <div className="text-sm text-gray-400">This section is under development</div>
+                        <div className={`text-xl mb-2 ${isDarkMode ? 'text-white/80' : 'text-gray-500'}`}>Yet to be designed</div>
+                        <div className={`text-sm ${isDarkMode ? 'text-white/60' : 'text-gray-400'}`}>This section is under development</div>
                       </div>
                       <div className="flex justify-end gap-4 mt-8">
                         <button
                           onClick={handlePricingSalesBack}
-                          className="px-6 py-2 border border-[#16634a] text-[#16634a] rounded-lg font-semibold hover:bg-gray-50"
+                          className={`px-6 py-2 border rounded-lg font-semibold ${
+                            isDarkMode
+                              ? 'border-[#F5EC9B] text-[#F5EC9B] hover:bg-white/5'
+                              : 'border-[#16634a] text-[#16634a] hover:bg-gray-50'
+                          }`}
                         >
                           Back
                         </button>

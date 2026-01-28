@@ -5,6 +5,7 @@ import Autocomplete from '@mui/material/Autocomplete';
 import CircularProgress from '@mui/material/CircularProgress';
 import api from '../../../../utils/api';
 import { PROPERTY_API_BASE_URL } from '../../../../config/api.config';
+import { useDarkMode } from '../../../../contexts/DarkModeContext';
 
 type LocationOption = {
   id: string | number;
@@ -96,6 +97,7 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
   onSelectOnMap,
   isLoading = false,
 }) => {
+  const { isDarkMode } = useDarkMode();
   const mapRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<any>(null);
   const mapInstance = useRef<any>(null);
@@ -449,6 +451,7 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
           placeholder={placeholder}
           size="small"
           fullWidth
+          sx={fieldSx}
           InputProps={{
             ...params.InputProps,
             endAdornment: (
@@ -468,14 +471,33 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
     handleConfirmLocation();
   };
 
+  const fieldSx = isDarkMode
+    ? {
+        '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.75)' },
+        '& .MuiInputLabel-root.Mui-focused': { color: '#F5EC9B' },
+        '& .MuiOutlinedInput-root': {
+          color: '#ffffff',
+          backgroundColor: '#00382F',
+          '& fieldset': { borderColor: 'rgba(255,255,255,0.22)' },
+          '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.35)' },
+          '&.Mui-focused fieldset': { borderColor: '#F5EC9B' },
+        },
+        '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.6)' },
+        '& .MuiSvgIcon-root': { color: 'rgba(255,255,255,0.75)' },
+        '& input::placeholder': { color: 'rgba(255,255,255,0.55)' },
+      }
+    : undefined;
+
   return (
-    <div className="w-full mx-auto px-4 md:px-8 lg:px-20 py-8">
+    <div className={`w-full mx-auto px-4 md:px-8 lg:px-20 py-8 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
       <div className="mb-10">
-        <div className="text-3xl font-bold mb-6">Property Location</div>
+        <div className={`text-3xl font-bold mb-6 ${isDarkMode ? 'text-white' : ''}`}>Property Location</div>
 
         <form
           onSubmit={handleInlineFormSubmit}
-          className="bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-sm mb-6 flex flex-col gap-4"
+          className={`border rounded-2xl p-6 shadow-sm mb-6 flex flex-col gap-4 ${
+            isDarkMode ? 'bg-[#00382F] border-white/10' : 'bg-white border-[#E5E7EB]'
+          }`}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-2">
@@ -490,6 +512,7 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
                 fullWidth
                 onChange={handleLocationInputChange('streetAddress')}
                 helperText="Enter the valid address with street number"
+                sx={fieldSx}
                 FormHelperTextProps={{
                   sx: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.2, mt: 0.5 },
                 }}
@@ -509,6 +532,7 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
                 size="small"
                 fullWidth
                 onChange={handleLocationInputChange('postalCode')}
+                sx={fieldSx}
               />
             </div>
             <div className="lg:col-span-2">
@@ -535,25 +559,28 @@ const PropertyLocation: React.FC<PropertyLocationProps> = ({
           </div>
         </form>
 
-        <div className="mb-4 text-lg font-semibold">
+        <div className={`mb-4 text-lg font-semibold ${isDarkMode ? 'text-white' : ''}`}>
           Is this your property accurate location?{' '}
-          <span className="text-[#007E67] cursor-pointer underline" onClick={handleChangeLocationClick}>
+          <span
+            className={`${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#007E67]'} cursor-pointer underline`}
+            onClick={handleChangeLocationClick}
+          >
             If not, select in map
           </span>
         </div>
-        <div className="text-base text-[#222] mb-6">{formattedAddress || 'No address data available'}</div>
+        <div className={`text-base mb-6 ${isDarkMode ? 'text-white/80' : 'text-[#222]'}`}>{formattedAddress || 'No address data available'}</div>
       </div>
 
       <div className="w-full">
         {isLoading ? (
-          <div className="w-full h-[340px] rounded-xl border border-[#E5E7EB] overflow-hidden mb-6 bg-gray-100 flex items-center justify-center">
+          <div className={`w-full h-[340px] rounded-xl border overflow-hidden mb-6 flex items-center justify-center ${isDarkMode ? 'border-white/15 bg-white/5' : 'border-[#E5E7EB] bg-gray-100'}`}>
             <div className="flex flex-col items-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-2"></div>
-              <div className="text-sm text-gray-600">Loading map...</div>
+              <div className={`text-sm ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>Loading map...</div>
             </div>
           </div>
         ) : (
-          <div ref={mapRef} className="w-full h-[340px] rounded-xl border border-[#E5E7EB] overflow-hidden mb-6" />
+          <div ref={mapRef} className={`w-full h-[340px] rounded-xl border overflow-hidden mb-6 ${isDarkMode ? 'border-white/15' : 'border-[#E5E7EB]'}`} />
         )}
 
         {isMarkerEditable && (

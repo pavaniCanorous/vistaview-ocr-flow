@@ -81,7 +81,7 @@ const FeaturedPropertiesCarousel: React.FC = () => {
 											<button
 												className="flex items-center gap-2 text-[12px] md:text-[13px] text-white px-3 py-1.5 rounded-[6px] hover:opacity-95 transition"
 												type="button"
-												style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+												style={{ background: '#004236' }}
 												onClick={() => {
 													if (p.viewerRoute) {
 														navigate(p.viewerRoute);

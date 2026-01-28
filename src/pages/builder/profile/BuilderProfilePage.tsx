@@ -4,6 +4,7 @@ import BuilderProfileDesktop from './BuilderProfileDesktop';
 import BuilderProfileMobile from './BuilderProfileMobile';
 import { useAuth } from '../../../contexts/AuthContext';
 import { fetchBuilderOnboarding } from '../../../utils/api';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
 
 // Skeleton loader for profile info
 const BuilderProfileSkeleton: React.FC<{ mobile?: boolean }> = ({ mobile }) => (
@@ -54,8 +55,17 @@ const BuilderProfileSkeleton: React.FC<{ mobile?: boolean }> = ({ mobile }) => (
 const BuilderProfilePage: React.FC = () => {
   const isMobile = useIsMobile();
   const { user } = useAuth();
+  const { isDarkMode } = useDarkMode();
   const [builderData, setBuilderData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [taxVerifiedFromStorage] = useState(() => {
+    try {
+      const v = localStorage.getItem('builder_tax_verified');
+      return v ? !!JSON.parse(v) : false;
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     getBuilderData();
@@ -96,10 +106,25 @@ const BuilderProfilePage: React.FC = () => {
     );
   }
 
-  return isMobile ? (
-    <BuilderProfileMobile builderData={builderData} onProfileUpdated={handleProfileUpdated} />
-  ) : (
-    <BuilderProfileDesktop builderData={builderData} onProfileUpdated={handleProfileUpdated} />
+  const hasGovtNumber = !!builderData?.business_registration?.govt_number;
+  const showNonRegisteredBanner = !taxVerifiedFromStorage && !hasGovtNumber;
+
+  return (
+    <div className={isDarkMode ? 'bg-[#004236] text-white min-h-screen' : 'bg-white text-gray-900 min-h-screen'}>
+      <div className="w-full max-w-[1280px] mx-auto px-4 md:px-6 pt-6">
+        {showNonRegisteredBanner ? (
+          <div className="w-full bg-[#E03131] text-white text-sm font-semibold px-4 py-2 rounded-md mb-4">
+            You are considered as Non-registered company and add required details
+          </div>
+        ) : null}
+      </div>
+
+      {isMobile ? (
+        <BuilderProfileMobile builderData={builderData} onProfileUpdated={handleProfileUpdated} />
+      ) : (
+        <BuilderProfileDesktop builderData={builderData} onProfileUpdated={handleProfileUpdated} />
+      )}
+    </div>
   );
 };
 

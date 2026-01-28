@@ -128,7 +128,11 @@ const Plan = () => {
         if (selectedPlan !== null) {
             // Save the selected plan object to localStorage
             localStorage.setItem('selectedPlan', JSON.stringify(selectedPlan));
-            navigate('/plan/submit');
+            if (user?.user_type === 'builder') {
+                navigate('/builder/verification-submitted');
+            } else {
+                navigate('/plan/submit');
+            }
         }
     };
 

@@ -4,6 +4,7 @@ import { TranslationKeys } from '../types/i18n';
 import useIsMobile from '../hooks/useIsMobile';
 import { showGlobalToast } from '../utils/toast';
 import ShareModal from './ShareModal';
+import { useDarkMode } from '../contexts/DarkModeContext';
 
 // Import share icons
 import desktopShareIcon from '../assets/images/gold-share.svg';
@@ -72,6 +73,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({
 }) => {
   const { t } = useTranslations();
   const isMobile = useIsMobile();
+  const { isDarkMode } = useDarkMode();
   const [isSharing, setIsSharing] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
@@ -111,7 +113,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({
     original: 'flex items-center gap-1 border px-4 py-2 rounded-lg text-green-900 border-green-200',
     minimal: 'flex items-center gap-2 bg-transparent p-0 m-0 border-0 shadow-none text-black font-normal',
     green: 'flex items-center gap-1 border px-4 py-2 rounded-lg text-green-900 border-green-200 font-normal',
-    'edit-style': 'flex items-center gap-2 border-[2px] border-[#004236] px-2 py-2 rounded-lg text-black bg-white hover:bg-[#F0FDF4] transition-all text-[15px] font-normal w-[90px] justify-center',
+    'edit-style': 'flex items-center gap-2 border-[2px] border-[#004236] px-2 py-2 rounded-lg text-black bg-white hover:bg-[#F0FDF4] transition-all text-[15px] font-normal w-[90px] justify-center dark:border-white/20 dark:text-white dark:bg-white/10 dark:hover:bg-white/15',
   };
 
   const handleShare = useCallback(async () => {
@@ -374,7 +376,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({
               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" strokeDasharray="60 20" />
             </svg>
           ) : (
-            <img src={greenShareIcon} alt="Share" className="w-5 h-5" />
+            <img src={isDarkMode ? desktopShareIcon : greenShareIcon} alt="Share" className="w-5 h-5" />
           )}
           <span>Share</span>
         </button>

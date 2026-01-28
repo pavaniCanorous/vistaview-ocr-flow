@@ -7,12 +7,14 @@ import api from '../../../utils/api';
 import * as Yup from 'yup';
 import tickIcon from '../../../assets/images/tick-icon.svg';
 import OtpInput from 'react-otp-input';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
 
 interface SecurityTabProps {
   userData?: any;
 }
 
 const SecurityTab: React.FC<SecurityTabProps> = ({ userData }) => {
+  const { isDarkMode } = useDarkMode();
   const [modal, setModal] = useState<{
     type: 'email' | 'mobile' | 'password' | 'notifications' | 'otp';
     value?: string;
@@ -327,73 +329,100 @@ const SecurityTab: React.FC<SecurityTabProps> = ({ userData }) => {
   }, [modal, otpTimer]);
 
   return (
-    <div className="w-full mx-auto pl-10 pr-10 mt-10">
-      <div className="bg-white p-2 rounded-xl w-full border border-gray-200">
+    <div className="w-full mx-auto mt-6">
+      <div className={`p-2 rounded-xl w-full border ${isDarkMode ? 'bg-[#00382F] border-white/10 text-white' : 'bg-white border-gray-200 text-gray-900'}`}>
         <div className="flex items-center justify-between mb-4">
-          <div className="font-semibold text-base text-[#00473E]">Sign in & Security</div>
+          <div className={`font-semibold text-base ${isDarkMode ? 'text-white' : 'text-[#00473E]'}`}>Sign in & Security</div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Email */}
-          <div className="bg-[#FBF8E5] rounded-lg p-4 flex flex-col min-h-[90px] relative">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] relative ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#FBF8E5]'}`}>
             <div className="flex items-center justify-between mb-1">
               <div className="font-bold text-base">{userData && userData?.email}</div>
             </div>
-            <div className="text-xs text-gray-500">The email address associated with your account.</div>
+            <div className={`text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-500'}`}>The email address associated with your account.</div>
             {userData?.is_email_verified ? (
               <div className="absolute top-3 right-4 flex gap-3 items-center">
                 <div className="flex flex-col items-center">
                   <span className="flex items-center justify-center w-5 h-5 mb-0.5">
                     <img src={tickIcon} alt="Verified" className="w-4 h-4" />
                   </span>
-                  <span className="text-black text-xs font-medium">Verified</span>
+                  <span className={`text-xs font-medium ${isDarkMode ? 'text-white/80' : 'text-black'}`}>Verified</span>
                 </div>
-                <button onClick={() => openModal('email', userData?.email)} className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white">Edit</button>
+                <button
+                  onClick={() => openModal('email', userData?.email)}
+                  className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                    isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                  }`}
+                >
+                  Edit
+                </button>
               </div>
             ) : (
               <div className="absolute top-3 right-4 flex gap-2 items-center">
-                <button onClick={() => openModal('email', userData?.email)} className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white">Verify</button>
-                <button onClick={() => openModal('email', userData?.email)} className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white">Edit</button>
+                <button
+                  onClick={() => openModal('email', userData?.email)}
+                  className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                    isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                  }`}
+                >
+                  Verify
+                </button>
+                <button
+                  onClick={() => openModal('email', userData?.email)}
+                  className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                    isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                  }`}
+                >
+                  Edit
+                </button>
               </div>
             )}
           </div>
           {/* Phone */}
-          <div className="bg-[#FBF8E5] rounded-lg p-4 flex flex-col min-h-[90px] relative">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] relative ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#FBF8E5]'}`}>
             <div className="flex items-center justify-between mb-1">
               <div className="font-bold text-base">{userData && userData?.mobile_number}</div>
               <button 
-                className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white"
+                className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                  isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                }`}
                 onClick={() => openModal('mobile', userData?.mobile_number)}
               >
                 Edit
               </button>
             </div>
-            <div className="text-xs text-gray-500">Mobile number associated with your account</div>
+            <div className={`text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-500'}`}>Mobile number associated with your account</div>
           </div>
           {/* Password */}
-          <div className="bg-[#FBF8E5] rounded-lg p-4 flex flex-col min-h-[90px] relative">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] relative ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#FBF8E5]'}`}>
             <div className="flex items-center justify-between mb-1">
               <div className="font-bold text-base">Password</div>
               <button 
-                className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white"
+                className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                  isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                }`}
                 onClick={() => openModal('password')}
               >
                 Change password
               </button>
             </div>
-            <div className="text-xs text-gray-500">Set a unique password to protect your account.</div>
+            <div className={`text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-500'}`}>Set a unique password to protect your account.</div>
           </div>
           {/* Email Notifications */}
-          <div className="bg-[#FBF8E5] rounded-lg p-4 flex flex-col min-h-[90px] relative">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] relative ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#FBF8E5]'}`}>
             <div className="flex items-center justify-between mb-1">
               <div className="font-bold text-base">Email Notifications</div>
               <button 
-                className="border border-[#007E67] text-[#007E67] px-4 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white"
+                className={`px-4 py-1 rounded-md text-xs font-medium transition ${
+                  isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-[#007E67] text-[#007E67] hover:bg-[#17695C]/90 hover:text-white'
+                }`}
                 onClick={() => openModal('notifications')}
               >
                 Manage
               </button>
             </div>
-            <div className="text-xs text-gray-500">Manage the notifications to receive the recent updates and responses</div>
+            <div className={`text-xs ${isDarkMode ? 'text-white/60' : 'text-gray-500'}`}>Manage the notifications to receive the recent updates and responses</div>
           </div>
         </div>
       </div>

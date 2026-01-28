@@ -574,7 +574,8 @@ body {
 }
 
 .dark .theme-teal-gradient-bg {
-  background: linear-gradient(90deg, #905E26 0%, #F5EC9B 25.82%, #905E26 100%);
+  /* Keep the navbar teal/green in dark mode (per latest UI) */
+  background: linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%);
 }
 .input-inside.error {
   border: none;

@@ -126,7 +126,7 @@ const Header = () => {
     return (
       <Link
         to={path}
-        className={`${active ? `custom-vtour-gradient-btn  font-medium px-5 py-2 rounded-[7px] shadow-[4px_4px_12px_0_rgba(0,0,0,0.15)]` : inactiveStyle} font-medium text-sm ${active ? 'text-white' : (showAgentNav ? 'text-white' : 'text-black dark:text-white')}`}
+        className={`${active ? `custom-vtour-gradient-btn  font-medium px-5 py-2 rounded-[7px] shadow-[4px_4px_12px_0_rgba(0,0,0,0.15)]` : inactiveStyle} font-medium text-sm ${showAgentNav ? 'text-white' : (active ? 'text-white' : 'text-black dark:text-white')}`}
       >
         {label}
       </Link>
@@ -184,7 +184,7 @@ const Header = () => {
               {/* Listings Dropdown */}
               <div className="relative inline-block" ref={dropdownRef} onMouseLeave={handleMouseLeave}>
                 <button
-                  className="px-4 py-2 font-medium text-white focus:outline-none flex items-center"
+                  className="px-4 py-2 font-medium focus:outline-none flex items-center"
                   onClick={() => setShowDropdown((prev) => !prev)}
                   onMouseEnter={handleMouseEnter}
                 >
@@ -221,7 +221,7 @@ const Header = () => {
                   </div>
                 )}
               </div>
-              <button className="px-4 py-2 font-medium text-white focus:outline-none flex items-center">
+              <button className="px-4 py-2 font-medium focus:outline-none flex items-center">
                   Reports <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" /></svg>
                 </button>
             </>

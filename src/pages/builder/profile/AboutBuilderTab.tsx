@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import useIsMobile from '../../../hooks/useIsMobile';
 import { useNavigate } from 'react-router-dom';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
 
 interface AboutBuilderTabProps {
   builderData: any;
@@ -11,6 +12,7 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
   const [showAboutModal, setShowAboutModal] = useState(false);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
 
   // Handler to close modal and refresh data
   const handleModalClose = () => {
@@ -40,12 +42,14 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
   }).filter(Boolean);
 
   return (
-    <div className="w-full mx-auto pl-10 pr-10">
-      <div className="bg-white p-2 rounded-xl w-full border border-gray-200">
+    <div className="w-full mx-auto">
+      <div className={`p-2 rounded-xl w-full border ${isDarkMode ? 'bg-[#00382F] border-white/10 text-white' : 'bg-white border-gray-200 text-gray-900'}`}>
         <div className="flex items-center justify-between mb-4">
-          <div className="font-semibold text-base text-[#00473E]">Get to know about builder</div>
+          <div className={`font-semibold text-base ${isDarkMode ? 'text-white' : 'text-[#00473E]'}`}>Get to know about builder</div>
           <button
-            className="flex items-center gap-1 border border-primary text-primary px-3 py-1 rounded-md text-xs font-medium transition hover:bg-[#17695C]/90 hover:text-white"
+            className={`flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium transition ${
+              isDarkMode ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-primary text-primary hover:bg-[#17695C]/90 hover:text-white'
+            }`}
             onClick={handleUpdateClick}
           >
             <span className="w-4 h-4 inline-block align-middle">
@@ -74,22 +78,22 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Company Type */}
-          <div className="bg-[#D0F2EB] rounded-lg p-4 flex flex-col min-h-[90px]">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#D0F2EB]'}`}>
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm">Company Type</div>
             </div>
             <div className="font-semibold text-base">
               {companyDetails?.company_type_detail?.name ? (
-                <span className="bg-[#85C6BA] text-primary-color font-bold rounded-md px-3 py-2 text-medium inline-block">
+                <span className={`font-bold rounded-md px-3 py-2 text-medium inline-block ${isDarkMode ? 'bg-white/10 text-white' : 'bg-[#85C6BA] text-primary-color'}`}>
                   {companyDetails.company_type_detail.name}
                 </span>
               ) : (
-                <span className="text-gray-400">No company type listed</span>
+                <span className={isDarkMode ? 'text-white/60' : 'text-gray-400'}>No company type listed</span>
               )}
             </div>
           </div>
           {/* Year Established */}
-          <div className="bg-[#D0F2EB] rounded-lg p-4 flex flex-col min-h-[90px]">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#D0F2EB]'}`}>
             <div className="flex items-center mb-2">
               <div className="text-sm">Year Established</div>
             </div>
@@ -97,12 +101,12 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
               {companyDetails?.year ? (
                 <>Established in {companyDetails.year} ({new Date().getFullYear() - companyDetails.year} years of experience)</>
               ) : (
-                <span className="text-gray-400">No year listed</span>
+                <span className={isDarkMode ? 'text-white/60' : 'text-gray-400'}>No year listed</span>
               )}
             </div>
           </div>
           {/* Service Areas */}
-          <div className="bg-[#D0F2EB] rounded-lg p-4 flex flex-col min-h-[90px]">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#D0F2EB]'}`}>
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm">Service Areas</div>
             </div>
@@ -110,12 +114,12 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
               {serviceAreas.length > 0 ? (
                 serviceAreas.join(', ')
               ) : (
-                <span className="text-gray-400">No service areas listed</span>
+                <span className={isDarkMode ? 'text-white/60' : 'text-gray-400'}>No service areas listed</span>
               )}
             </div>
           </div>
           {/* Authorized Contacts */}
-          <div className="bg-[#D0F2EB] rounded-lg p-4 flex flex-col min-h-[90px]">
+          <div className={`rounded-lg p-4 flex flex-col min-h-[90px] ${isDarkMode ? 'bg-[#0b4a3f] border border-white/10' : 'bg-[#D0F2EB]'}`}>
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm">Authorized Contacts</div>
             </div>
@@ -123,7 +127,7 @@ const AboutBuilderTab: React.FC<AboutBuilderTabProps> = ({ builderData, onProfil
               {contactPersons.length > 0 ? (
                 <>{contactPersons.length} contact{contactPersons.length > 1 ? 's' : ''} registered</>
               ) : (
-                <span className="text-gray-400">No contacts listed</span>
+                <span className={isDarkMode ? 'text-white/60' : 'text-gray-400'}>No contacts listed</span>
               )}
             </div>
           </div>

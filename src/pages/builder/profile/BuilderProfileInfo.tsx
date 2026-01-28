@@ -5,6 +5,8 @@ import { MapPin, Mail, Phone } from 'lucide-react';
 import api from '../../../utils/api';
 import { showGlobalToast } from '../../../utils/toast';
 import { fetchCountries } from '../../../utils/api';
+import { useDarkMode } from '../../../contexts/DarkModeContext';
+import { PROPERTY_API_BASE_URL } from '../../../config/api.config';
 
 // Utility function to upload a file to the API
 const uploadProfilePhotoToAPI = async (file: File): Promise<string | null> => {
@@ -32,12 +34,16 @@ interface BuilderProfileInfoProps {
 
 const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, onProfileUpdated }) => {
   const navigate = useNavigate();
+  const { isDarkMode } = useDarkMode();
   const [profileData, setProfileData] = useState<any>(null);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
   const [countries, setCountries] = useState<any[]>([]);
   const [adminContact, setAdminContact] = useState<any>(null);
+  const [projectCount, setProjectCount] = useState<number>(0);
+  const [unitCount, setUnitCount] = useState<number>(0);
+  const [loadingStats, setLoadingStats] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -88,6 +94,65 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
       // Set profile photo from logo or user profile photo
       setProfilePhotoUrl(companyDetails.logo_url || userDetail.profile_photo_url || null);
     }
+  }, [builderData]);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setLoadingStats(true);
+        const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
+        const authHeader = token ? `Bearer ${token}` : '';
+        if (!authHeader) {
+          // Fallbacks (keep UI stable even if token missing)
+          setProjectCount(builderData?.service_locations?.length || 0);
+          setUnitCount(0);
+          return;
+        }
+
+        const payload: any = { page: 1 };
+        const doFetch = async (url: string) => {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: authHeader,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+          return res.json();
+        };
+
+        let data: any;
+        try {
+          data = await doFetch(`${PROPERTY_API_BASE_URL}/api/v1/builder/properties/list/?page=1`);
+        } catch {
+          // fallback to agent endpoint if builder endpoint isn't available
+          data = await doFetch(`${PROPERTY_API_BASE_URL}/api/v1/agent/properties/list/?page=1`);
+        }
+
+        const results: any[] = data?.data?.results || data?.data || data?.results || [];
+        const countFromApi = data?.data?.count ?? data?.count;
+        const computedProjectCount =
+          typeof countFromApi === 'number' ? countFromApi : Array.isArray(results) ? results.length : 0;
+
+        const computedUnitCount = (Array.isArray(results) ? results : []).reduce((sum, p) => {
+          const n = Number(p?.total_units);
+          return sum + (Number.isFinite(n) ? n : 0);
+        }, 0);
+
+        setProjectCount(computedProjectCount);
+        setUnitCount(computedUnitCount);
+      } catch (e) {
+        // keep the UI usable with safe fallbacks
+        setProjectCount(builderData?.service_locations?.length || 0);
+        setUnitCount(0);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+
+    if (builderData) fetchStats();
   }, [builderData]);
 
   useEffect(() => {
@@ -142,17 +207,22 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
   );
   const flagUrl = countryData?.flag_png || countryData?.flag_svg || 'https://flagcdn.com/w40/in.png';
 
-  // Get project count and units (placeholder for now)
-  const projectCount = builderData?.service_locations?.length || 0;
-  const unitCount = 0; // This would come from a separate API if available
+  const gstin = profileData.govt_number;
 
   return (
-    <div className="relative bg-white border border-gray-200 rounded-xl p-6 flex flex-col gap-6 w-full max-w-4xl mx-auto shadow-sm">
+    <div
+      className={`relative rounded-xl p-6 flex flex-col gap-6 w-full mx-auto ${
+        isDarkMode ? 'bg-[#00382F] border border-white/10 text-white' : 'bg-white border border-gray-200 text-gray-900 shadow-sm'
+      }`}
+    >
       {/* Top Section */}
       <div className="flex items-start gap-6">
         {/* Left: Logo */}
         <div className="relative flex-shrink-0">
-          <div className="w-32 h-32 rounded-full bg-[#BFE3D7] flex items-center justify-center relative overflow-hidden cursor-pointer"
+          <div
+            className={`w-32 h-32 rounded-full flex items-center justify-center relative overflow-hidden cursor-pointer ${
+              isDarkMode ? 'bg-white/10' : 'bg-[#BFE3D7]'
+            }`}
             onClick={() => fileInputRef.current?.click()}
           >
             {profilePhotoUrl ? (
@@ -165,7 +235,7 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
                 style={{ display: imageLoading ? 'none' : 'block' }}
               />
             ) : (
-              <span className="text-white text-lg font-semibold">LOGO</span>
+              <span className={`${isDarkMode ? 'text-white/80' : 'text-white'} text-lg font-semibold`}>LOGO</span>
             )}
             {uploadingPhoto && (
               <div className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
@@ -184,21 +254,30 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
 
         {/* Middle: Company Information */}
         <div className="flex-1 flex flex-col gap-3">
-          <div className="text-2xl font-bold text-gray-900">{profileData.business_name || 'Builder Company'}</div>
+          <div className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+            {profileData.business_name || 'Builder Company'}
+          </div>
           
-          <div className="flex items-center gap-2 text-sm text-gray-700">
+          <div className={`flex items-center gap-2 text-sm ${isDarkMode ? 'text-white/80' : 'text-gray-700'}`}>
             <span>ID: <b>{profileData.govt_number || profileData.user_id || '--'}</b></span>
-            <span className="text-gray-300">|</span>
+            <span className={isDarkMode ? 'text-white/30' : 'text-gray-300'}>|</span>
             <span>Admin Name: <b>{adminContact?.name || '--'}</b></span>
           </div>
+          {!gstin ? (
+            <div className={`text-xs ${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'}`}>
+              GSTIN: Not added
+            </div>
+          ) : null}
 
           <div className="flex items-center gap-2 text-sm">
-            <Mail size={18} className="text-[#16634a]" />
-            <span className="text-[#16634a]">{profileData.email || 'Email not provided'}</span>
+            <Mail size={18} className={isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'} />
+            <span className={isDarkMode ? 'text-white/90' : 'text-[#16634a]'}>
+              {profileData.email || 'Email not provided'}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 text-sm">
-            <Phone size={18} className="text-[#16634a]" />
+            <Phone size={18} className={isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'} />
             {flagUrl && (
               <img 
                 src={flagUrl} 
@@ -206,14 +285,20 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
                 className="w-5 h-4 object-cover rounded"
               />
             )}
-            <span className="text-[#16634a]">{profileData.phone || 'Phone not provided'}</span>
+            <span className={isDarkMode ? 'text-white/90' : 'text-[#16634a]'}>
+              {profileData.phone || 'Phone not provided'}
+            </span>
           </div>
         </div>
 
         {/* Right: Action Buttons */}
         <div className="flex flex-col gap-2 flex-shrink-0">
           <button
-            className="flex items-center gap-2 border border-[#16634a] text-[#16634a] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#16634a] hover:text-white transition-colors"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isDarkMode
+                ? 'border border-white/20 text-white hover:bg-white/10'
+                : 'border border-[#16634a] text-[#16634a] hover:bg-[#16634a] hover:text-white'
+            }`}
             onClick={() => {
               navigate('/builder/onboarding');
             }}
@@ -221,39 +306,45 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
             <Edit2 size={16} />
             Edit
           </button>
-          <button
-            className="flex items-center gap-2 border border-[#16634a] text-[#16634a] px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#16634a] hover:text-white transition-colors"
-            onClick={() => {
-              navigate('/builder/onboarding');
-            }}
-          >
-            Add GSTIN
-          </button>
+          {!gstin ? (
+            <button
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isDarkMode
+                  ? 'border border-white/20 text-white hover:bg-white/10'
+                  : 'border border-[#16634a] text-[#16634a] hover:bg-[#16634a] hover:text-white'
+              }`}
+              onClick={() => {
+                navigate('/builder/onboarding');
+              }}
+            >
+              Add GSTIN
+            </button>
+          ) : null}
         </div>
       </div>
 
       {/* Bottom Section */}
-      <div className="flex items-start gap-8 pt-4 border-t border-gray-200">
+      <div className={`flex items-start gap-8 pt-4 border-t ${isDarkMode ? 'border-white/10' : 'border-gray-200'}`}>
         {/* Left: Address */}
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <MapPin size={18} className="text-gray-600" />
-            <span className="text-sm font-semibold text-gray-900">Address</span>
+            <MapPin size={18} className={isDarkMode ? 'text-white/70' : 'text-gray-600'} />
+            <span className={`text-sm font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Address</span>
           </div>
-          <div className="font-bold text-gray-900 mb-1">{profileData.business_name}</div>
-          <div className="text-sm text-gray-700">{fullAddress || 'No address provided'}</div>
+          <div className={`font-bold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{profileData.business_name}</div>
+          <div className={`text-sm ${isDarkMode ? 'text-white/80' : 'text-gray-700'}`}>{fullAddress || 'No address provided'}</div>
         </div>
 
         {/* Middle: Project Listed */}
         <div className="flex flex-col items-center">
-          <div className="text-lg font-bold text-gray-900 mb-2">Project Listed</div>
-          <div className="text-4xl font-bold text-[#16634a]">{projectCount}</div>
+          <div className={`text-lg font-bold mb-2 ${isDarkMode ? 'text-white/90' : 'text-gray-900'}`}>Project Listed</div>
+          <div className={`text-4xl font-bold ${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'}`}>{loadingStats ? '—' : projectCount}</div>
         </div>
 
         {/* Right: No. of Units */}
         <div className="flex flex-col items-center">
-          <div className="text-lg font-bold text-gray-900 mb-2">No. of Units</div>
-          <div className="text-4xl font-bold text-[#16634a]">{unitCount || '0'}</div>
+          <div className={`text-lg font-bold mb-2 ${isDarkMode ? 'text-white/90' : 'text-gray-900'}`}>No. of Units</div>
+          <div className={`text-4xl font-bold ${isDarkMode ? 'text-[#F5EC9B]' : 'text-[#16634a]'}`}>{loadingStats ? '—' : (unitCount || 0)}</div>
         </div>
       </div>
     </div>

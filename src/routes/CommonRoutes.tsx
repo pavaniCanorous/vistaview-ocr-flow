@@ -42,6 +42,8 @@ import BuilderMyPropertyListings from '../pages/builder/properties/BuilderMyProp
 import BuilderAddOrUpdatePropertyWizard from '../pages/builder/properties/addProperty/AddOrUpdatePropertyWizard';
 import BuilderMobilePropertyLayout from '../pages/builder/properties/addProperty/mobile/MobilePropertyLayout';
 import ProjectPDFUpload from '../pages/builder/properties/ProjectPDFUpload';
+import BuilderVerificationSubmitted from '../pages/builder/BuilderVerificationSubmitted';
+import BuilderAccountSettingsPage from '../pages/builder/BuilderAccountSettingsPage';
 import ProtectedRoute from './ProtectedRoute';
 
 export const CommonRoutes = [
@@ -85,8 +87,14 @@ export const CommonRoutes = [
   <Route path="/skyven-data" element={<SkyvenData />} key="skyven-data" />,
   <Route path="/plot-map" element={<InteractivePlotMap />} key="plot-map" />,
   <Route path="/builder/onboarding" element={<BuilderOnboarding />} key="builder-onboarding" />,
+  <Route
+    path="/builder/verification-submitted"
+    element={<ProtectedRoute><BuilderVerificationSubmitted /></ProtectedRoute>}
+    key="builder-verification-submitted"
+  />,
   <Route path="/builder/about-us" element={<ProtectedRoute><AboutUsPage /></ProtectedRoute>} key="builder-about-us" />,
   <Route path="/builder/profile" element={<ProtectedRoute><BuilderProfilePage /></ProtectedRoute>} key="builder-profile" />,
+  <Route path="/builder/account-settings" element={<ProtectedRoute><BuilderAccountSettingsPage /></ProtectedRoute>} key="builder-account-settings" />,
   <Route path="/builder/properties/listings" element={<ProtectedRoute><BuilderMyPropertyListings /></ProtectedRoute>} key="builder-listings" />,
   <Route path="/builder/properties/pdf-upload" element={<ProtectedRoute><ProjectPDFUpload /></ProtectedRoute>} key="builder-pdf-upload" />,
   <Route path="/builder/properties/add" element={<ProtectedRoute><BuilderAddOrUpdatePropertyWizard /></ProtectedRoute>} key="builder-add-property" />,

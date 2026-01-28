@@ -11,6 +11,7 @@ import useIsMobile from '../../hooks/useIsMobile';
 import talkativeIcon from '../../assets/images/v3.2/chatbot/talk.svg';
 import interactiveIcon from '../../assets/images/v3.2/chatbot/interactive.svg';
 import textChatIcon from '../../assets/images/v3.2/chatbot/text.svg';
+import BuilderBusinessRegisteredPopup from '../../components/BuilderBusinessRegisteredPopup';
 
 interface Country {
   country: string;
@@ -95,6 +96,8 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
   const [resendLoading, setResendLoading] = React.useState(false);
   const [signupData, setSignupData] = React.useState<{ name: string; countryCode: string; mobile: string; userId?: string } | null>(null);
   const { user, setUser, setIsLoggedIn } = useAuth();
+  const [showBuilderBusinessPopup, setShowBuilderBusinessPopup] = React.useState(false);
+  const [builderDisplayName, setBuilderDisplayName] = React.useState<string>('');
 
   const [countries, setCountries] = React.useState<Country[]>(FALLBACK_COUNTRIES);
   // Find India in the countries list, default to first country if not found
@@ -183,6 +186,26 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
   }, [showOtpModal, otpTimer]);
 
   if (!isOpen) return null;
+
+  // When the builder business popup is open, hide the underlying signup/otp modal completely.
+  if (showBuilderBusinessPopup) {
+    return (
+      <BuilderBusinessRegisteredPopup
+        open={showBuilderBusinessPopup}
+        userName={builderDisplayName}
+            submitStep1OnContinue
+        onClose={() => {
+          setShowBuilderBusinessPopup(false);
+          onClose();
+        }}
+        onContinue={() => {
+          setShowBuilderBusinessPopup(false);
+          onClose();
+          navigate('/builder/onboarding', { replace: true });
+        }}
+      />
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -334,7 +357,22 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
         setOtp('');
         setShowOtpModal(false);
         setSignupData(null);
-        // Close modal after successful OTP verification
+        // For builder: show business-registration popup instead of navigating immediately.
+        if (authData?.user_type === 'builder') {
+          const displayName =
+            authData?.name ||
+            authData?.full_name ||
+            authData?.first_name ||
+            authData?.username ||
+            signupData?.name ||
+            '';
+          setBuilderDisplayName(displayName);
+          setShowOtpModal(false);
+          setShowBuilderBusinessPopup(true);
+          return;
+        }
+
+        // Close modal after successful OTP verification (non-builder flow)
         onClose();
 
         // Redirect similar to v3 login flow based on subscription and user type
@@ -343,8 +381,6 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
             navigate('/v3/plan', { replace: true });
           } else if (authData?.user_type === 'agent') {
             navigate('/agent/profile', { replace: true });
-          } else if (authData?.user_type === 'builder') {
-            navigate('/builder/onboarding', { replace: true });
           } else {
             navigate('/', { replace: true });
           }
@@ -562,7 +598,7 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
               type="submit"
               disabled={loading}
               className="w-full h-11 rounded-lg text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+              style={{ background: '#004236' }}
             >
               {loading ? 'Creating account...' : 'Create account'}
             </button>
@@ -580,10 +616,10 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
                 e.stopPropagation();
                 openChatbot('');
               }}
-              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-[#004236] hover:bg-[#00382F] transition-colors"
             >
               <img src={talkativeIcon} alt="Talkative" className="w-8 h-8" />
-              <span className="text-xs font-semibold text-[#004236]">Talkative</span>
+              <span className="text-xs font-semibold text-white">Talkative</span>
             </button>
             <button
               type="button"
@@ -592,10 +628,10 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
                 e.stopPropagation();
                 openChatbot('');
               }}
-              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-[#004236] hover:bg-[#00382F] transition-colors"
             >
               <img src={interactiveIcon} alt="Interactive" className="w-8 h-8" />
-              <span className="text-xs font-semibold text-[#004236]">Interactive</span>
+              <span className="text-xs font-semibold text-white">Interactive</span>
             </button>
             <button
               type="button"
@@ -604,10 +640,10 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
                 e.stopPropagation();
                 openChatbot('');
               }}
-              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+              className="flex flex-col items-center gap-2 p-3 border border-[#004236] rounded-lg bg-[#004236] hover:bg-[#00382F] transition-colors"
             >
               <img src={textChatIcon} alt="Text chat" className="w-8 h-8" />
-              <span className="text-xs font-semibold text-[#004236]">Text chat</span>
+              <span className="text-xs font-semibold text-white">Text chat</span>
             </button>
           </div>
         </div>
@@ -659,7 +695,7 @@ const V3SignupModal: React.FC<Props> = ({ isOpen, onClose, onSignInClick, onCrea
                   type="submit"
                   disabled={otpLoading || otp.length !== 6}
                   className="w-full h-11 rounded-lg text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                  style={{ background: '#004236' }}
                 >
                   {otpLoading ? 'Verifying...' : 'Submit'}
                 </button>
