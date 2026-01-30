@@ -210,12 +210,12 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
     const isProfessionalSignup = variant === 'professionalSignup';
     const isProfessionalLogin = variant === 'professional';
     
-    // For professional signup, don't show card selection
+    // For professional signup, show card selection (same as login)
     useEffect(() => {
-        if (isProfessionalSignup) {
-            setShowCardSelection(false);
+        if (isProfessionalSignup || isProfessionalLogin) {
+            setShowCardSelection(true);
         }
-    }, [isProfessionalSignup]);
+    }, [isProfessionalSignup, isProfessionalLogin]);
 
     // Timer countdown
     useEffect(() => {
@@ -653,8 +653,8 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
         }
     };
 
-    // Card selection screen for professional login
-    if (isProfessionalLogin && showCardSelection && !showOtp) {
+    // Card selection screen for professional login and signup
+    if ((isProfessionalLogin || isProfessionalSignup) && showCardSelection && !showOtp) {
         const professionCards = [
             {
                 id: 'agent',
@@ -694,20 +694,20 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                 </button>
 
                 <h2 className="text-[24px] md:text-[26px] font-bold text-black text-left mb-2">
-                    Hello, Login as professional
+                    {isProfessionalSignup ? 'Sign up for an Account' : 'Hello, Login as professional'}
                 </h2>
                 <p className="text-left text-gray-600 mb-2 text-sm">
                     Connect at ease with Vistaview as a seller
                 </p>
                 <p className="text-left text-xs text-gray-500 mb-4">
-                    Don't have an account ?{' '}
+                    {isProfessionalSignup ? 'Already have an account ? ' : "Don't have an account ? "}
                     {onSwitchToSignup && (
                         <button
                             type="button"
                             onClick={onSwitchToSignup}
                             className="font-semibold text-[#16634a] hover:underline bg-transparent border-none p-0 m-0 cursor-pointer"
                         >
-                            Create a new account
+                            {isProfessionalSignup ? 'Login as professional' : 'Create a new account'}
                         </button>
                     )}
                 </p>
@@ -919,7 +919,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
             <form onSubmit={handleSubmit}>
                 {isProfessional && (
                     <div className="mb-4">
-                        {isProfessionalLogin && professionalType && (
+                        {(isProfessionalLogin || isProfessionalSignup) && professionalType && (
                             <button
                                 type="button"
                                 onClick={() => {
@@ -934,6 +934,8 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                                 Back to selection
                             </button>
                         )}
+                        {/* Only show dropdown if card selection is not active */}
+                        {!showCardSelection && (
                         <div className="relative">
                             <button
                                 type="button"
@@ -973,6 +975,7 @@ const WebMobileLogin: React.FC<WebMobileLoginProps> = ({ onClose, onSwitchToSign
                                 </div>
                             )}
                         </div>
+                        )}
                     </div>
                 )}
 

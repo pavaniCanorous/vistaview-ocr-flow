@@ -7,6 +7,7 @@ import MobilePropertyDetailsUI from '../../../../PropertyDetails/MobilePropertyD
 import usePropertyDetails from '../../../../PropertyDetails/logic/usePropertyDetails';
 import api from '../../../../../utils/api';
 import successImg from '../../../../../assets/images/success-img.svg';
+import { useAuth } from '../../../../../contexts/AuthContext';
 
 const PropertyReviewPageInner: React.FC = () => {
   const { handlePropertyReviewBack, handlePropertyReviewSaveDraft, handlePropertyReviewPublish, handlePropertyReviewUnpublish, propertyInfoData, setPropertyInfoData } = useMobilePropertyWizard();
@@ -18,6 +19,7 @@ const PropertyReviewPageInner: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const {error, activeTab, setActiveTab } = usePropertyDetails();
+  const { user } = useAuth();
   const [masterData, setMasterData] = useState<any>({ 
     appliancetype: [], 
     communitytype: [],
@@ -256,12 +258,14 @@ const PropertyReviewPageInner: React.FC = () => {
 
   const handlePublishSuccessClose = () => {
     setShowPublishSuccess(false);
-    navigate('/agent/properties/listings');
+    const isBuilder = user?.user_type === 'builder';
+    navigate(isBuilder ? '/builder/properties/listings' : '/agent/properties/listings');
   };
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false);
-    navigate('/agent/properties/listings');
+    const isBuilder = user?.user_type === 'builder';
+    navigate(isBuilder ? '/builder/properties/listings' : '/agent/properties/listings');
   };
 
   return (

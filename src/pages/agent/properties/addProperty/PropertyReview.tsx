@@ -4,6 +4,7 @@ import DesktopPropertyDetailsUI from '../../../PropertyDetails/DesktopPropertyDe
 import api from '../../../../utils/api';
 import ButtonLoader from '../../../../components/ButtonLoader';
 import successImg from '../../../../assets/images/success-img.svg';
+import { useAuth } from '../../../../contexts/AuthContext';
 
 const PropertyReview = ({ initialValues, onBack, onSaveDraft, onPublish, onUnpublish }: { 
   initialValues: any; 
@@ -303,13 +304,17 @@ const PropertyReview = ({ initialValues, onBack, onSaveDraft, onPublish, onUnpub
 
 export const PublishSuccessModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   return open ? (
     <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
       <div className="bg-white rounded-xl shadow-2xl p-8 md:px-12 w-full max-w-md flex flex-col items-center">
         <img src={successImg} alt="Success" className="w-40 h-40 mb-4" />
         <div className="text-2xl font-bold mb-2 text-center">Your property has been published!</div>
         <div className="text-base text-[#444] mb-8 text-center">Your listing is submitted and will be reviewed by Vistaview team and publish in the portal.</div>
-        <button onClick={() => navigate('/agent/properties/listings')} className="w-full px-8 py-3 rounded text-white font-semibold bg-gradient-to-r from-[#004236] to-[#007E67] shadow text-base">Continue</button>
+        <button onClick={() => {
+          const isBuilder = user?.user_type === 'builder';
+          navigate(isBuilder ? '/builder/properties/listings' : '/agent/properties/listings');
+        }} className="w-full px-8 py-3 rounded text-white font-semibold bg-gradient-to-r from-[#004236] to-[#007E67] shadow text-base">Continue</button>
       </div>
     </div>
   ) : null;

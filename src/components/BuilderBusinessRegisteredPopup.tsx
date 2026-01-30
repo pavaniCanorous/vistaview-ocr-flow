@@ -9,6 +9,7 @@ import { showGlobalToast } from '../utils/toast';
 import { AUTH_API_BASE_URL } from '../config/api.config';
 import { useAuth } from '../contexts/AuthContext';
 import { CryptoStorage } from '../utils/storage';
+import { useNavigate } from 'react-router-dom';
 
 type Props = {
   open: boolean;
@@ -95,7 +96,7 @@ const BuilderBusinessRegisteredPopup: React.FC<Props> = ({
   const [taxId, setTaxId] = React.useState('');
   const [verifyingTaxId, setVerifyingTaxId] = React.useState(false);
   const [taxIdVerified, setTaxIdVerified] = React.useState(false);
-
+  const navigate = useNavigate();
   React.useEffect(() => {
     if (!open) return;
 
@@ -171,9 +172,7 @@ const BuilderBusinessRegisteredPopup: React.FC<Props> = ({
   const selectedCountryFlag = (selectedCountry as any)?.flag_png || (selectedCountry as any)?.flag_svg || '';
 
   const verifyTaxId = async () => {
-    console.log('taxId', taxId);
     if (!taxId.trim()) return;
-    console.log('taxId', taxId);
     // Only India uses GST verify endpoint currently
     // if (!isIndia) {
     //   setTaxIdVerified(true);
@@ -201,6 +200,7 @@ const BuilderBusinessRegisteredPopup: React.FC<Props> = ({
       if (ok) {
         setTaxIdVerified(true);
         showGlobalToast('Tax ID verified successfully', 3000);
+        navigate('/builder/onboarding');
       } else {
         setTaxIdVerified(false);
         showGlobalToast(data?.message || 'Invalid Tax ID', 3000);

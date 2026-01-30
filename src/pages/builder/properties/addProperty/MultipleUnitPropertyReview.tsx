@@ -4,6 +4,14 @@ import DesktopPropertyDetailsUI from '../../../PropertyDetails/DesktopPropertyDe
 import api from '../../../../utils/api';
 import ButtonLoader from '../../../../components/ButtonLoader';
 import successImg from '../../../../assets/images/success-img.svg';
+import iconBeds from '../../../../assets/images/v3.2/pp-beds.png';
+import iconInterior from '../../../../assets/images/v3.2/pp-c-interior.png';
+import iconBath from '../../../../assets/images/v3.2/pp-bath.png';
+import sampleImg from '../../../../assets/images/sample.png';
+import livingRoomImg from '../../../../assets/images/v3.2/property-images/living.png';
+import KitchenImg from '../../../../assets/images/v3.2/property-images/kitchen.png';
+import bedroomImg from '../../../../assets/images/v3.2/property-images/bedroom.png';
+import floorPlanImage from '../../../../assets/images/v3.2/property-images/floor-plan.png';
 
 interface MultipleUnitPropertyReviewProps {
   initialValues: any;
@@ -247,6 +255,22 @@ const MultipleUnitPropertyReview: React.FC<MultipleUnitPropertyReviewProps> = ({
   const selectedConfig = unitConfigurations.find((config: any) => config.id === selectedConfigId);
   const buildingDetails = initialValues.buildingDetails || {};
 
+  // Get photos from selected configuration
+  const configPhotos = React.useMemo(() => {
+    if (selectedConfig?.property_photos && Array.isArray(selectedConfig.property_photos) && selectedConfig.property_photos.length > 0) {
+      return selectedConfig.property_photos.map((p: any) => p.url || p).filter(Boolean);
+    }
+    return [];
+  }, [selectedConfig]);
+
+  // Get floor plans from selected configuration
+  const configFloorPlans = React.useMemo(() => {
+    if (selectedConfig?.property_floorplans && Array.isArray(selectedConfig.property_floorplans) && selectedConfig.property_floorplans.length > 0) {
+      return selectedConfig.property_floorplans.map((fp: any) => fp.url || fp.image || fp).filter(Boolean);
+    }
+    return [];
+  }, [selectedConfig]);
+
   return (
     <div className="w-full px-2 py-8 relative">
       {/* Loading overlay */}
@@ -309,25 +333,209 @@ const MultipleUnitPropertyReview: React.FC<MultipleUnitPropertyReviewProps> = ({
         </div>
       </div>
 
-      {/* Unit Configuration Tabs */}
+      {/* Unit Configuration Selection */}
       {unitConfigurations.length > 0 ? (
         <>
-          <div className="mb-6 border-b border-gray-200">
-            <div className="flex gap-2 overflow-x-auto">
+          {/* Apartment Configuration Selection */}
+          <div className="mb-8">
+            <div className="flex gap-4 mb-6 flex-wrap">
               {unitConfigurations.map((config: any) => (
                 <button
                   key={config.id}
+                  type="button"
                   onClick={() => setSelectedConfigId(config.id)}
-                  className={`px-4 py-2 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                  className={`px-6 py-3 rounded-[12px] font-semibold text-lg transition-all ${
                     selectedConfigId === config.id
-                      ? 'border-[#007E67] text-[#007E67]'
-                      : 'border-transparent text-gray-600 hover:text-gray-900'
+                      ? 'text-white shadow-lg'
+                      : 'text-[#004236] border-2 border-[#004236] bg-white'
                   }`}
+                  style={
+                    selectedConfigId === config.id
+                      ? { background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }
+                      : {}
+                  }
                 >
-                  {config.name || `Configuration ${config.id}`}
+                  {config.name || config.configuration_name || `Configuration ${config.id}`}
                 </button>
               ))}
             </div>
+
+            {/* Configuration Details - Dynamic Data */}
+            {selectedConfig && (
+              <div className="bg-white rounded-[18px] border border-gray-200 p-6 mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                  <div className="flex items-center gap-3">
+                    <img src={iconBeds} alt="Bedrooms" className="w-8 h-8" />
+                    <div>
+                      <div className="text-xs text-gray-500 uppercase">Bedrooms</div>
+                      <div className="text-lg font-bold text-black">
+                        {selectedConfig.bedrooms ?? 0} Bedrooms
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <img src={iconBath} alt="Baths" className="w-8 h-8" />
+                    <div>
+                      <div className="text-xs text-gray-500 uppercase">Baths</div>
+                      <div className="text-lg font-bold text-black">
+                        {selectedConfig.full_bathrooms ?? 'N/A'} Baths
+                      </div>
+                    </div>
+                  </div>
+                  {selectedConfig.unit_details && selectedConfig.unit_details.length > 0 && (
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 flex items-center justify-center">
+                        <svg className="w-6 h-6 text-[#004236]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-500 uppercase">Price</div>
+                        <div className="text-lg font-bold text-black">
+                          {selectedConfig.unit_details[0]?.price
+                            ? `$${Number(selectedConfig.unit_details[0].price).toLocaleString()}`
+                            : selectedConfig.price && Number(selectedConfig.price) > 0
+                              ? `$${Number(selectedConfig.price).toLocaleString()}`
+                              : 'Price on request'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <img src={iconInterior} alt="Area" className="w-8 h-8" />
+                    <div>
+                      <div className="text-xs text-gray-500 uppercase">Total Area</div>
+                      <div className="text-lg font-bold text-black">
+                        {selectedConfig.total_sqft
+                          ? `${Number(selectedConfig.total_sqft).toLocaleString()} Sq. Ft`
+                          : selectedConfig.built_up_area
+                            ? `${Number(selectedConfig.built_up_area).toLocaleString()} Sq. Ft`
+                            : 'N/A'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 flex items-center justify-center">
+                      <svg className="w-6 h-6 text-[#004236]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 uppercase">Units</div>
+                      <div className="text-lg font-bold text-black">
+                        {selectedConfig.units_to_configure ?? 'N/A'} Units
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Photos, Videos Section */}
+            {selectedConfig && (
+              <div className="mb-8">
+                <h3 className="text-xl font-semibold text-[#004236] mb-4" style={{ fontFamily: 'DM Serif Display, serif' }}>
+                  Photos, Videos
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {configPhotos.length > 0 ? (
+                    configPhotos.slice(0, 4).map((photo: string, idx: number) => {
+                      const photoUrl = photo.toLowerCase();
+                      let label = 'Photo';
+                      if (photoUrl.includes('living') || photoUrl.includes('lounge')) label = 'Living';
+                      else if (photoUrl.includes('kitchen')) label = 'Kitchen';
+                      else if (photoUrl.includes('bedroom') || photoUrl.includes('bed')) label = 'Bedroom';
+                      else if (photoUrl.includes('dining')) label = 'Dining';
+                      else if (idx === 0) label = 'Living';
+                      else if (idx === 1) label = 'Kitchen';
+                      else if (idx === 2) label = 'Bedroom';
+                      else if (idx === 3) label = 'Dining';
+                      
+                      return (
+                        <div
+                          key={idx}
+                          className="relative rounded-[18px] overflow-hidden h-40 md:h-48 bg-gray-100 border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow duration-200 group"
+                        >
+                          <img src={photo || sampleImg} alt={label} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                            <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                              style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                            >
+                              <svg className="w-6 h-6 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z" />
+                              </svg>
+                            </div>
+                          </div>
+                          <div className="absolute inset-x-0 bottom-0 pb-3 text-center text-white font-semibold text-sm">
+                            {label}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    [
+                      { label: 'Living', image: livingRoomImg },
+                      { label: 'Kitchen', image: KitchenImg },
+                      { label: 'Bedroom', image: bedroomImg },
+                      { label: 'Dining', image: livingRoomImg },
+                    ].map((room, idx) => (
+                      <div
+                        key={idx}
+                        className="relative rounded-[18px] overflow-hidden h-40 md:h-48 bg-gray-100 border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow duration-200 group"
+                      >
+                        <img src={room.image || sampleImg} alt={room.label} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                          <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                            style={{ background: 'linear-gradient(111.83deg, #004236 11.73%, #007E67 96.61%)' }}
+                          >
+                            <svg className="w-6 h-6 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M8 5v14l11-7z" />
+                            </svg>
+                          </div>
+                        </div>
+                        <div className="absolute inset-x-0 bottom-0 pb-3 text-center text-white font-semibold text-sm">
+                          {room.label}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Floor Plan Section */}
+            {selectedConfig && (
+              <div className="mb-8">
+                <h3 className="text-xl font-semibold text-[#004236] mb-4" style={{ fontFamily: 'DM Serif Display, serif' }}>
+                  Floor Plan
+                </h3>
+                <div className="bg-white rounded-[18px] border border-gray-200 p-4">
+                  {configFloorPlans.length > 0 ? (
+                    <div className={configFloorPlans.length > 1 ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : ''}>
+                      {configFloorPlans.slice(0, 2).map((floorplan: string, idx: number) => (
+                        <div
+                          key={idx}
+                          className="w-full"
+                        >
+                          <img
+                            src={floorplan || floorPlanImage}
+                            alt={`Floor Plan ${idx + 1}`}
+                            className="w-full h-auto rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                            style={{ maxHeight: '500px' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <img
+                      src={floorPlanImage}
+                      alt="3D Floor Plan"
+                      className="w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Property Details for Selected Configuration */}

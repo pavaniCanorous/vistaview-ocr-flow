@@ -2136,8 +2136,8 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                       Amenities
                     </span>
                   </button>
-                </div>
-              </div>
+                    </div>
+                  </div>
 
               {/* Overview Section */}
               <div id="overview" className={activeSection !== 'overview' ? 'hidden' : ''}>
@@ -2219,7 +2219,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                                     : property?.sqft
                                       ? `${property.sqft.toLocaleString()} Sq. Ft`
                                       : 'N/A'}
-                              </div>
+                  </div>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -2322,7 +2322,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                                 <svg className="w-6 h-6 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
                                   <path d="M8 5v14l11-7z" />
                                 </svg>
-                              </div>
+                    </div>
                             </div>
                             {/* Room label */}
                             <div className="absolute inset-x-0 bottom-0 pb-3 text-center text-white font-semibold text-sm">
@@ -2366,7 +2366,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                       ))
                     )}
                   </div>
-                </div>
+                  </div>
 
                 {/* Floor Plan Section - Dynamic Data from selected configuration */}
                 <div className="mb-8">
@@ -2405,7 +2405,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                             </button>
                           );
                         })}
-                      </div>
+                </div>
                     ) : (
                       <button
                         type="button"
@@ -2423,7 +2423,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                         />
                       </button>
                     )}
-                  </div>
+              </div>
                 </div></>
                 )}
 
@@ -2469,8 +2469,8 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                       </p>
                     </>
                   )}
-                </div>
-              </div>
+                    </div>
+                  </div>
 
               {/* Amenities Section */}
               <div id="amenities" className={`mt-8 ${isSticky ? 'pt-12' : ''} ${activeSection !== 'amenities' ? 'hidden' : ''}`}>
@@ -2645,7 +2645,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                            <svg className={`w-8 h-8 ${isDarkMode ? 'text-white' : 'text-gray-600'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                              <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                            </svg>
-                         </div>
+                       </div>
                          <div className="flex-1 min-w-0">
                            <div className={`text-[11px] uppercase mb-1 leading-tight ${isDarkMode ? 'opacity-90' : 'text-gray-500'}`}>CONFIGURATIONS</div>
                            <div 
@@ -2661,8 +2661,8 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                              {unitConfigurations.length > 0 
                                ? unitConfigurations.map((config: any) => config.configuration_name || config.name).join(' & ')
                                : '4 & 5 BHK Apartments'}
-                           </div>
-                         </div>
+                       </div>
+                     </div>
                        </div>
 
                        {/* Top-Right: SIZES */}
@@ -2674,7 +2674,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8V6M12 8l-1.5-1.5M12 8l1.5-1.5" />
                              <circle cx="12" cy="4" r="1.5" fill="currentColor" />
                            </svg>
-                         </div>
+                       </div>
                          <div className="flex-1 min-w-0">
                            <div className={`text-[11px] uppercase mb-1 leading-tight ${isDarkMode ? 'opacity-90' : 'text-gray-500'}`}>SIZES</div>
                            <div 
@@ -2701,8 +2701,8 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                                }
                                return '5896 - 13000 Sq. Ft';
                              })()}
-                           </div>
-                         </div>
+                     </div>
+                   </div>
                        </div>
 
                        {/* Bottom-Left: POSSESSION STARTS */}
@@ -2711,7 +2711,7 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                            <svg className={`w-8 h-8 ${isDarkMode ? 'text-white' : 'text-gray-600'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                              <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                            </svg>
-                         </div>
+                       </div>
                          <div className="flex-1 min-w-0">
                            <div className={`text-[11px] uppercase mb-1 leading-tight ${isDarkMode ? 'opacity-90' : 'text-gray-500'}`}>POSSESSION STARTS</div>
                            <div 
@@ -2727,8 +2727,8 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                              {rawProperty?.possession_date 
                                ? new Date(rawProperty.possession_date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
                                : 'Jul, 2026'}
-                           </div>
-                         </div>
+                     </div>
+                       </div>
                        </div>
 
                        {/* Bottom-Right: TOTAL UNITS */}
@@ -2946,9 +2946,9 @@ Crafted for families who dream in widescreen, with grand lounges, private theatr
                           <svg className="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M8 5v14l11-7z" />
                           </svg>
-                        </div>
-                      </div>
-                    )}
+                  </div>
+              </div>
+            )}
                   </div>
                 ))}
               </div>

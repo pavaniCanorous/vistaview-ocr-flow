@@ -61,7 +61,7 @@ const V3Header = () => {
 	const [selected, setSelected] = React.useState<{ country: string; language: string; flag: string }>(defaultCountry);
 	const [selectedCurrency, setSelectedCurrency] = React.useState<{ code: string; symbol: string; name: string }>(defaultCurrency);
 	const modalRef = React.useRef<HTMLDivElement | null>(null);
-	const [authModalView, setAuthModalView] = React.useState<'signup' | 'login' | 'agentSignUp' | null>(null);
+	const [authModalView, setAuthModalView] = React.useState<'signup' | 'login' | 'agentSignUp' | 'professionalLogin' | 'professionalSignup' | null>(null);
 
 	// Close modal on click outside
 	React.useEffect(() => {
@@ -173,6 +173,7 @@ const V3Header = () => {
 							buttonClassName="gold-gradient-btn ml-1"
 							onSignInClick={() => setAuthModalView('login')}
 							onCreateAccountClick={() => setAuthModalView('signup')}
+							onProfessionalLoginClick={() => setAuthModalView('professionalLogin')}
 						/>
 					</div>
 				</div>
@@ -306,7 +307,6 @@ const V3Header = () => {
 					isOpen
 					onClose={() => setAuthModalView(null)}
 					onSignInClick={() => setAuthModalView('login')}
-					onSwitchToAgentSignUp={() => setAuthModalView('agentSignUp')}
 				/>
 			)}
             {authModalView === 'login' && (
@@ -314,6 +314,24 @@ const V3Header = () => {
                     <WebMobileLogin
                         onClose={() => setAuthModalView(null)}
                         onSwitchToSignup={() => setAuthModalView('signup')}
+                    />
+                </div>
+            )}
+            {authModalView === 'professionalLogin' && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70]">
+                    <WebMobileLogin
+                        variant="professional"
+                        onClose={() => setAuthModalView(null)}
+                        onSwitchToSignup={() => setAuthModalView('professionalSignup')}
+                    />
+                </div>
+            )}
+            {authModalView === 'professionalSignup' && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70]">
+                    <WebMobileLogin
+                        variant="professionalSignup"
+                        onClose={() => setAuthModalView(null)}
+                        onSwitchToSignup={() => setAuthModalView('professionalLogin')}
                     />
                 </div>
             )}
