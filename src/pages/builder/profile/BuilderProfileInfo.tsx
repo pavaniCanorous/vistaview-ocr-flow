@@ -317,7 +317,7 @@ const BuilderProfileInfo: React.FC<BuilderProfileInfoProps> = ({ builderData, on
                 navigate('/builder/onboarding');
               }}
             >
-              Add GSTIN
+              Add TAX ID
             </button>
           ) : null}
         </div>

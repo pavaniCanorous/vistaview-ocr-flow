@@ -171,12 +171,14 @@ const BuilderBusinessRegisteredPopup: React.FC<Props> = ({
   const selectedCountryFlag = (selectedCountry as any)?.flag_png || (selectedCountry as any)?.flag_svg || '';
 
   const verifyTaxId = async () => {
+    console.log('taxId', taxId);
     if (!taxId.trim()) return;
+    console.log('taxId', taxId);
     // Only India uses GST verify endpoint currently
-    if (!isIndia) {
-      setTaxIdVerified(true);
-      return;
-    }
+    // if (!isIndia) {
+    //   setTaxIdVerified(true);
+    //   return;
+    // }
 
     try {
       setVerifyingTaxId(true);
@@ -189,7 +191,9 @@ const BuilderBusinessRegisteredPopup: React.FC<Props> = ({
           'Content-Type': 'application/json',
           ...(authHeader ? { Authorization: authHeader } : {}),
         },
-        body: JSON.stringify({ tin_number: taxId.trim() }),
+        body: JSON.stringify({ tin_number: taxId.trim(),
+          "business_name": companyName.trim(),
+           country_code: (selectedCountry as any)?.country_code }),
       });
 
       const data = await response.json();

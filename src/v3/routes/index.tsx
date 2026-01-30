@@ -5,6 +5,7 @@ import V3Landing from '../pages/Landing';
 import V3RealEstate from '../pages/RealEstate';
 import V3MapSearch from '../pages/MapSearch';
 import PropertyDetailsV3 from '../pages/PropertyDetails';
+import BuilderPropertyDetailsV3 from '../pages/BuilderPropertyDetails';
 import V3CartPage from '../pages/V3CartPage';
 import V3Plan from '../pages/plan/V3Plan';
 import V3PlanSubmit from '../pages/plan/V3PlanSubmit';
@@ -25,6 +26,7 @@ export const V3Routes = [
 		<Route path="map-search" element={<V3MapSearch />} key="v3-layout-map-search" />
 		<Route path="property" element={<PropertyDetailsV3 />} key="v3-layout-property-details" />
 		<Route path="property/:id" element={<PropertyDetailsV3 />} key="v3-layout-property-details-legacy" />
+		<Route path="builder-property/:id" element={<BuilderPropertyDetailsV3 />} key="v3-layout-builder-property-details" />
 		<Route path="cart/*" element={<V3CartPage />} key="v3-layout-cart" />
 		<Route path="plan" element={<V3Plan />} key="v3-layout-plan" />
 		<Route path="plan/submit" element={<V3PlanSubmit />} key="v3-layout-plan-submit" />

@@ -539,7 +539,7 @@ const BuilderOnboarding: React.FC = () => {
       setGstError(''); // Clear any previous errors
       const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
       const authHeader = token ? `Bearer ${token}` : '';
-
+      console.log('selectedCountry', selectedCountryIdStep1);
       const response = await fetch(`${AUTH_API_BASE_URL}/api/v1/common/gst/verify/`, {
         method: 'POST',
         headers: {
@@ -547,7 +547,10 @@ const BuilderOnboarding: React.FC = () => {
           ...(authHeader ? { Authorization: authHeader } : {}),
         },
         body: JSON.stringify({
-          tin_number: gstNumber.trim()
+          tin_number: gstNumber.trim(),
+          business_name: businessName.trim(),
+          country_code: (selectedCountry as any)?.country_code,
+          country_id: selectedCountryIdStep1
         }),
       });
 
@@ -850,16 +853,38 @@ const BuilderOnboarding: React.FC = () => {
                 Hello {displayName}, Verify your company details with Tax ID
               </h2>
 
-              {hasGstDetails ? (
-                <div className="flex items-center gap-3 justify-center">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#16a34a]">
-                    <Check size={16} className="text-white" />
-                  </span>
-                  <p className={`${isDarkMode ? 'text-green-300' : 'text-green-700'} font-medium`}>
-                    Your GSTIN are verified, please proceed with RERA and License details
-                  </p>
-                </div>
-              ) : (
+              {hasGstDetails ? (() => {
+                // Get selected country to determine tax ID type
+                const selectedCountryObj = countries.find((c: Country) => 
+                  c.id === selectedCountryIdStep1 || 
+                  (c as any)?._id === selectedCountryIdStep1 ||
+                  (c as any)?.countryId === selectedCountryIdStep1 ||
+                  (c as any)?.country_id === selectedCountryIdStep1
+                );
+                const countryCode = selectedCountryObj?.country_code || selectedCountryObj?.code || '';
+                const countryCodeUpper = countryCode.toUpperCase();
+                
+                // Determine tax ID type text based on country
+                let taxIdType = 'GSTIN';
+                if (countryCodeUpper === 'US' || countryCodeUpper === 'USA') {
+                  taxIdType = 'EIN number';
+                } else if (countryCodeUpper === 'AE' || countryCodeUpper === 'UAE') {
+                  taxIdType = 'TRN number';
+                } else {
+                  taxIdType = 'GSTIN';
+                }
+                
+                return (
+                  <div className="flex items-center gap-3 justify-center">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#16a34a]">
+                      <Check size={16} className="text-white" />
+                    </span>
+                    <p className={`${isDarkMode ? 'text-green-300' : 'text-green-700'} font-medium`}>
+                      Your {taxIdType} {taxIdType === 'EIN number' ? 'is' : 'are'} verified, please proceed with RERA and License details
+                    </p>
+                  </div>
+                );
+              })() : (
                 <div className="flex items-center gap-3 justify-center">
                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#ef4444]">
                     <span className="text-white text-sm font-bold">!</span>
@@ -1305,20 +1330,7 @@ const BuilderOnboarding: React.FC = () => {
         <div className={`w-full ${isDarkMode ? 'bg-transparent' : 'bg-white'} pt-4 pb-6`}>
           <div className="w-full px-6 md:px-8 relative flex items-start">
             {/* Left side: Back Button and Builder Information */}
-            <div className="flex items-center gap-4 flex-shrink-0">
-              <button
-                onClick={() => navigate(-1)}
-                className={`flex items-center gap-2 transition-colors w-fit px-3 py-1.5 rounded ${isDarkMode ? 'text-white bg-white/10 hover:bg-white/20' : 'text-gray-700 bg-gray-200 hover:bg-gray-300 hover:text-[#16634a]'}`}
-              >
-                <ArrowLeft size={20} />
-                <span>Back</span>
-              </button>
-
-              <div>
-                <h2 className={`text-sm font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>Builder Information</h2>
-                <p className={`text-xs ${isDarkMode ? 'text-white/70' : 'text-gray-600'}`}>Sell your property in vistaview platform at ease</p>
-              </div>
-            </div>
+            
           </div>
         </div>
 
@@ -1388,31 +1400,7 @@ const BuilderOnboarding: React.FC = () => {
       {/* Full width header section close to navbar */}
       <div className="w-full bg-transparent pt-4 pb-6">
         <div className="w-full px-6 md:px-8 relative flex items-start">
-          {/* Left side: Back Button and Builder Information */}
-          <div className="flex items-center gap-4 flex-shrink-0">
-            <button
-              onClick={handleBack}
-              disabled={currentStep === 2 && !showCompanyDetailsForm}
-              className={`flex items-center gap-2 transition-colors w-fit px-3 py-1.5 rounded ${backBtnClass} ${
-                currentStep === 2 && !showCompanyDetailsForm
-                  ? 'opacity-50 cursor-not-allowed' 
-                  : ''
-              }`}
-            >
-              <ArrowLeft size={20} />
-              <span>Back</span>
-            </button>
-
-            <div>
-              <h2 className={`text-sm font-semibold mb-1 ${headerTextClass}`}>Builder Information</h2>
-              <p className={`text-xs ${headerSubTextClass}`}>Sell your property in vistaview platform at ease</p>
-            </div>
-          </div>
-
-          {/* Main Title removed per updated onboarding design */}
-          
-          {/* Spacer to balance the layout */}
-          <div className="flex-1"></div>
+         
         </div>
       </div>
 

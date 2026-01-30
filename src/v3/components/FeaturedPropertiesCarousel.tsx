@@ -4,31 +4,85 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 
 import skyvenImg from '../../assets/images/v3.2/skyven.png';
-import img1 from '../../assets/images/v3.2/fp-samples/1.png';
-import img2 from '../../assets/images/v3.2/fp-samples/2.png';
-import img3 from '../../assets/images/v3.2/fp-samples/3.png';
-import img4 from '../../assets/images/v3.2/fp-samples/4.png';
-import img5 from '../../assets/images/v3.2/fp-samples/5.png';
-import img6 from '../../assets/images/v3.2/fp-samples/6.png';
 import vrIcon from '../../assets/images/v3.2/vr-tour-icon.png';
 import overlayPng from '../../assets/images/v3.2/feature-style-gradient.png';
 import FeaturedPropertiesHeading from './FeaturedPropertiesHeading';
+import { propertyApi } from '../../utils/api';
 import { VR_TOUR_URL } from '../../utils/vrTourUrl';
 
 const SKYVEN_VIEWER_ROUTE = '/skyven-with-surroundings-viewer';
 
+type ApiFeaturedProperty = {
+	property_id: string;
+	name: string;
+	main_photo_url: string | null;
+};
+
+type UiFeaturedProperty = {
+	id: string;
+	title: string;
+	image: string;
+	viewerRoute?: string;
+	vrUrl?: string;
+	propertyId?: string;
+	isSkyven?: boolean;
+};
+
 const FeaturedPropertiesCarousel: React.FC = () => {
 	const navigate = useNavigate();
 
-	const properties = [
-		{ id: 'skyven', title: 'Skyven Residences', image: skyvenImg, viewerRoute: SKYVEN_VIEWER_ROUTE },
-		{ id: 1, title: 'AVA Maple Properties', image: img1, vrUrl: VR_TOUR_URL },
-		{ id: 2, title: 'CCI Rivali Park Stargaze', image: img2, vrUrl: VR_TOUR_URL },
-		{ id: 3, title: 'Pratham By Shraddha', image: img3, vrUrl: VR_TOUR_URL },
-		{ id: 4, title: 'Shraddha Park City', image: img4, vrUrl: VR_TOUR_URL },
-		{ id: 5, title: 'CCI Rivali Park Moonrise', image: img5, vrUrl: VR_TOUR_URL },
-		{ id: 6, title: 'BlueHorizon Heights', image: img6, vrUrl: VR_TOUR_URL }
-	];
+	const [apiProperties, setApiProperties] = React.useState<ApiFeaturedProperty[]>([]);
+	const [isLoading, setIsLoading] = React.useState<boolean>(true);
+
+	React.useEffect(() => {
+		let aborted = false;
+		setIsLoading(true);
+		propertyApi
+			.get('/api/v1/common/public/builder/featured-properties/?page=1&page_size=10')
+			.then((res) => {
+				if (aborted) return;
+				const results = (res.data?.data?.results || []) as ApiFeaturedProperty[];
+				setApiProperties(Array.isArray(results) ? results : []);
+			})
+			.catch(() => {
+				if (aborted) return;
+				setApiProperties([]);
+			})
+			.finally(() => {
+				if (!aborted) setIsLoading(false);
+			});
+
+		return () => {
+			aborted = true;
+		};
+	}, []);
+
+	// NOTE: Preferred behavior: show only Skyven when it exists in API results.
+	// Fallback: if Skyven is not returned by API, show API list (so you can verify API wiring),
+	// and if API is empty/unavailable, show local Skyven card.
+	const properties: UiFeaturedProperty[] = React.useMemo(() => {
+		const localSkyven: UiFeaturedProperty = {
+			id: 'skyven',
+			title: 'Skyven Residences',
+			image: skyvenImg,
+			viewerRoute: SKYVEN_VIEWER_ROUTE,
+			isSkyven: true
+		};
+
+		if (isLoading) return [localSkyven];
+
+		const apiMapped: UiFeaturedProperty[] = (apiProperties || []).map((p) => ({
+			id: p.property_id,
+			title: p.name,
+			image: p.main_photo_url || skyvenImg,
+			propertyId: p.property_id,
+			isSkyven: (p.name || '').toLowerCase().includes('skyven')
+		}));
+
+		// Always prepend the local Skyven card first, then show API items
+		const mapped: UiFeaturedProperty[] = [localSkyven, ...apiMapped];
+		return mapped;
+	}, [apiProperties, isLoading]);
 
 	return (
 		<section className="w-full">
@@ -60,6 +114,10 @@ const FeaturedPropertiesCarousel: React.FC = () => {
 											navigate(p.viewerRoute);
 											return;
 										}
+										if (p.propertyId) {
+											navigate(`/v3/builder-property/${p.propertyId}`, { state: { propertyId: p.propertyId } });
+											return;
+										}
 										if (p.vrUrl) {
 											window.open(p.vrUrl, '_blank', 'noopener,noreferrer');
 										}
@@ -87,9 +145,12 @@ const FeaturedPropertiesCarousel: React.FC = () => {
 														navigate(p.viewerRoute);
 														return;
 													}
-													if (p.vrUrl) {
-														window.open(p.vrUrl, '_blank', 'noopener,noreferrer');
+													if (p.propertyId) {
+														navigate(`/v3/builder-property/${p.propertyId}?media=vtour`, { state: { propertyId: p.propertyId } });
+														return;
 													}
+													// Default VR tour link (non-property / fallback behavior)
+													window.open(p.vrUrl || VR_TOUR_URL, '_blank', 'noopener,noreferrer');
 												}}
 											>
 												<img src={vrIcon} alt="VR" className="w-4 h-4" />

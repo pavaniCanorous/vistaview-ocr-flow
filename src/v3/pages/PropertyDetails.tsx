@@ -442,12 +442,16 @@ const PropertyDetailsV3: React.FC = () => {
     if (!statePropertyId && !queryPropertyId && legacyRouteId && legacyRouteId !== propertyId) {
       persistSelectedPropertyId(legacyRouteId);
       setPropertyId(legacyRouteId);
-      navigate(
-        { pathname: '/v3/property', search: location.search },
-        { replace: true, state: { propertyId: legacyRouteId } }
-      );
+      // Only normalize the legacy route `/v3/property/:id` -> `/v3/property`.
+      // For other `:id` routes (e.g., `/v3/builder-property/:id`), keep the URL unchanged.
+      if (location.pathname.startsWith('/v3/property/')) {
+        navigate(
+          { pathname: '/v3/property', search: location.search },
+          { replace: true, state: { propertyId: legacyRouteId } }
+        );
+      }
     }
-  }, [legacyRouteId, statePropertyId, queryPropertyId, propertyId, navigate, location.search]);
+  }, [legacyRouteId, statePropertyId, queryPropertyId, propertyId, navigate, location.search, location.pathname]);
 
   // If we arrive with cardData (e.g., from Skyven cards) but still have a persisted propertyId,
   // clear the stored id so the page uses the provided card data instead of fetching an old property.
