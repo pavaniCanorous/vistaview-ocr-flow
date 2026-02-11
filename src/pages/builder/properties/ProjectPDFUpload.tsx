@@ -10,7 +10,10 @@ const ProjectPDFUpload: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const MAX_RETRIES = 3;
 
   const handleFileUpload = useCallback(async (file: File) => {
     // Validate file type
@@ -26,30 +29,75 @@ const ProjectPDFUpload: React.FC = () => {
       return;
     }
 
-    try {
-      setUploading(true);
-      setUploadProgress(0);
+    setUploading(true);
+    setUploadProgress(0);
+    setRetryCount(0);
 
-      const response = await uploadPDFBrochure(file, (progress) => {
-        setUploadProgress(progress);
-      });
+    const attemptUpload = async (attempt: number = 0): Promise<void> => {
+      try {
+        const retryLabel = attempt > 0 ? ` (Attempt ${attempt + 1}/${MAX_RETRIES + 1})` : '';
+        setUploadStatus(`Uploading ${file.name}${retryLabel}...`);
+        
+        const response = await uploadPDFBrochure(file, (progress) => {
+          setUploadProgress(progress);
+        });
 
-      if (response?.status_code === 200 || response?.status === true) {
-        showGlobalToast('PDF brochure uploaded successfully!', 3000);
-        // Navigate back to listings page after successful upload
-        setTimeout(() => {
-          navigate('/builder/properties/listings');
-        }, 1500);
-      } else {
-        showGlobalToast(response?.message || 'Failed to upload PDF brochure', 3000);
+        if (response?.status_code === 200 || response?.status === true) {
+          setUploadStatus('Upload successful! Processing PDF...');
+          showGlobalToast('PDF brochure uploaded successfully!', 3000);
+          
+          // Try to find an id from response and navigate to summary page
+          const brochureId = response?.data?.id || response?.id || response?.brochure_id || response?.data?.brochure_id || response?.data?.pk;
+          if (brochureId) {
+            navigate('/builder/properties/pdf-upload/pdf-summary', { state: { brochureId, pdfFile: file } });
+          } else {
+            setTimeout(() => {
+              navigate('/builder/properties/listings');
+            }, 1500);
+          }
+        } else {
+          showGlobalToast(response?.message || 'Failed to upload PDF brochure', 3000);
+          setUploading(false);
+          setUploadStatus('');
+        }
+      } catch (error: any) {
+        console.error(`Upload attempt ${attempt + 1} failed:`, error);
+        
+        const isTimeout = error?.code === 'ECONNABORTED' || error?.message?.includes('timeout');
+        const isNetworkError = error?.code === 'ENOTFOUND' || error?.code === 'ECONNREFUSED' || error?.message?.includes('Network');
+        
+        // Only retry on timeout or network errors, not on other errors
+        if ((isTimeout || isNetworkError) && attempt < MAX_RETRIES) {
+          setRetryCount(attempt + 1);
+          setUploadStatus(`Connection interrupted. Retrying (${attempt + 1}/${MAX_RETRIES})...`);
+          showGlobalToast(`Upload interrupted. Retrying... (${attempt + 1}/${MAX_RETRIES})`, 4000);
+          
+          // Wait 2 seconds before retrying
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          
+          // Retry the upload
+          return attemptUpload(attempt + 1);
+        }
+        
+        // Max retries exceeded or non-retryable error
+        let errorMessage = 'Failed to upload PDF brochure';
+        
+        if (isTimeout) {
+          errorMessage = `Upload timed out after ${MAX_RETRIES + 1} attempts. Please check your internet connection and try again.`;
+        } else if (isNetworkError) {
+          errorMessage = 'Server connection failed. Please check your internet connection and try again.';
+        } else if (error?.message) {
+          errorMessage = error.message;
+        }
+        
+        showGlobalToast(errorMessage, 5000);
+        setUploading(false);
+        setUploadStatus('');
       }
-    } catch (error: any) {
-      console.error('Error uploading PDF brochure:', error);
-      showGlobalToast(error?.message || 'Failed to upload PDF brochure', 3000);
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
-    }
+    };
+
+    // Start the first upload attempt
+    attemptUpload(0);
   }, [navigate]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,6 +206,13 @@ const ProjectPDFUpload: React.FC = () => {
               <p className="text-gray-700 text-base md:text-lg mb-6 font-medium">
                 Drag and drop property catalogue PDF here to upload.
               </p>
+
+              {/* Upload Status */}
+              {uploadStatus && (
+                <p className="text-blue-600 text-sm md:text-base mb-4 font-medium">
+                  {uploadStatus}
+                </p>
+              )}
 
               {/* Upload Button */}
               <button

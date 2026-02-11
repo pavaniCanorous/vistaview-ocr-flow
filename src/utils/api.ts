@@ -27,6 +27,7 @@ const propertyApi = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 30000, // 30 second default timeout
 });
 
 // Apply same interceptors to propertyApi
@@ -151,10 +152,12 @@ export const uploadPDFBrochure = async (
   formData.append('file', file);
   
   try {
+    // Use much longer timeout for file uploads (20 minutes)
     const response = await propertyApi.post('/api/v1/common/pdf-brochure/upload/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 1200000, // 20 minutes for file upload
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
           const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -1351,4 +1354,14 @@ export const submitVendorOnboarding = async (data: VendorOnboardingRequest): Pro
 
   const result = await response.json();
   return result;
+};
+
+export const fetchPropertyDetails = async (propertyId: string) => {
+  try {
+    const response = await api.get(`/properties/${propertyId}/`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching property details:', error);
+    throw error;
+  }
 };
